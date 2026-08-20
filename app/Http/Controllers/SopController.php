@@ -41,7 +41,7 @@ class SopController extends Controller
 
     public function show(Sop $sop): View
     {
-        $forms = $sop->forms()->with('currentTemplate')->orderBy('form_code')->get();
+        $forms = $sop->forms()->with('currentTemplate')->withCount('templates')->orderBy('form_code')->get();
 
         return view('sops.show', compact('sop', 'forms'));
     }

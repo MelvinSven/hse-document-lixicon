@@ -48,6 +48,13 @@
                                             'url' => route('templates.download', $form->currentTemplate),
                                             'label' => 'Download blank '.$form->form_code.' ('.$form->currentTemplate->original_filename.')',
                                         ])
+                                        @include('partials.action-delete', [
+                                            'action' => route('templates.destroy', $form->currentTemplate),
+                                            'confirm' => $form->templates_count > 1
+                                                ? 'Delete the current template permanently? The previous version becomes the current one.'
+                                                : 'Delete this template permanently? This form is left with no blank to print.',
+                                            'label' => 'Delete blank '.$form->form_code.' ('.$form->currentTemplate->original_filename.')',
+                                        ])
                                     @else
                                         <span class="text-xs text-ink-400">None</span>
                                     @endif

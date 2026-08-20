@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
     // Blank templates: the printable Word or Excel document behind a form.
     Route::post('/forms/{form}/templates', [FormTemplateController::class, 'store'])->name('templates.store');
     Route::get('/templates/{template}/download', [FormTemplateController::class, 'download'])->name('templates.download');
+    Route::delete('/templates/{template}', [FormTemplateController::class, 'destroy'])->name('templates.destroy');
 
     // The filled-form list: every scanned record, and the panel that adds more.
     Route::get('/uploads', [RecordController::class, 'index'])->name('records.index');

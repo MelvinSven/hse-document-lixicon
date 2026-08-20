@@ -61,4 +61,19 @@ class FormTemplateController extends Controller
 
         return Storage::disk('local')->download($template->file_path, $template->original_filename);
     }
+
+    /**
+     * Hard delete, file and row together — a wrongly uploaded blank should not
+     * linger in the history. Deleting the newest version promotes the one
+     * beneath it: whatever remains most recent is what the master list offers.
+     *
+     * Not logged, matching every other deletion in this system (SPEC.md §8).
+     */
+    public function destroy(FormTemplate $template): RedirectResponse
+    {
+        Storage::disk('local')->delete($template->file_path);
+        $template->delete();
+
+        return back()->with('status', "Template {$template->original_filename} deleted.");
+    }
 }

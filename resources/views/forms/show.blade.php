@@ -139,6 +139,13 @@
                                     'url' => route('templates.download', $template),
                                     'label' => 'Download '.$template->original_filename,
                                 ])
+                                @include('partials.action-delete', [
+                                    'action' => route('templates.destroy', $template),
+                                    'confirm' => $loop->first && $form->templates->count() > 1
+                                        ? 'Delete this template permanently? The previous version becomes the current one.'
+                                        : 'Delete this template permanently? The file is destroyed and nothing is logged.',
+                                    'label' => 'Delete '.$template->original_filename,
+                                ])
                             </div>
                         </td>
                     </tr>
