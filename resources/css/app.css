@@ -1,0 +1,80 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --color-ink-50: oklch(0.985 0.002 250);
+    --color-ink-100: oklch(0.967 0.003 250);
+    --color-ink-200: oklch(0.922 0.005 250);
+    --color-ink-400: oklch(0.65 0.012 250);
+    --color-ink-600: oklch(0.47 0.016 250);
+    --color-ink-800: oklch(0.29 0.02 250);
+    --color-ink-900: oklch(0.21 0.022 250);
+    --color-accent: oklch(0.45 0.13 253);
+    --color-accent-dark: oklch(0.38 0.13 253);
+    /* Table furniture. The grid line is deliberately far lighter than any
+       border elsewhere: at every cell intersection a mid-grey reads as a
+       heavy mesh rather than a ruled sheet. */
+    --color-grid: oklch(0.87 0.005 250);
+    --color-row-alt: oklch(0.972 0.004 250);
+    --color-row-hover: oklch(0.945 0.028 253);
+}
+
+/* Tabular figures keep record dates and file sizes aligned down a column. */
+.tnum {
+    font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+    /*
+     * Spreadsheet grid. Hairline rules inside, a solid accent band across the
+     * header, and a firm cap between the two — the weight sits where the eye
+     * needs structure, not on every intersection.
+     */
+    .sheet {
+        border-collapse: collapse;
+    }
+
+    .sheet th,
+    .sheet td {
+        border: 1px solid var(--color-grid);
+    }
+
+    .sheet thead th {
+        background-color: var(--color-accent);
+        color: white;
+        border-color: color-mix(in oklch, var(--color-accent-dark) 70%, white);
+    }
+
+    /* The one heavy line in the table: header against body. */
+    .sheet thead th {
+        border-bottom: 2px solid var(--color-accent-dark);
+    }
+
+    .sheet tbody tr:nth-child(even) {
+        background-color: var(--color-row-alt);
+    }
+
+    .sheet tbody tr:hover {
+        background-color: var(--color-row-hover);
+    }
+
+    /* Outer edges come from the container, so cells do not double up on them. */
+    .sheet th:first-child,
+    .sheet td:first-child {
+        border-left-width: 0;
+    }
+
+    .sheet th:last-child,
+    .sheet td:last-child {
+        border-right-width: 0;
+    }
+
+    .sheet tbody tr:last-child td {
+        border-bottom-width: 0;
+    }
+}
