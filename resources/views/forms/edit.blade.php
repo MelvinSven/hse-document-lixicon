@@ -7,7 +7,7 @@
 @section('breadcrumbs')
     @include('partials.breadcrumbs', ['items' => [
         ['label' => 'Master List', 'url' => route('sops.index')],
-        ['label' => $form->sop->sop_code, 'url' => route('sops.show', $form->sop)],
+        ['label' => $form->sop->codeWithRevision(), 'url' => route('sops.show', $form->sop)],
         ['label' => $form->form_code, 'url' => route('forms.show', $form)],
         ['label' => 'Edit'],
     ]])

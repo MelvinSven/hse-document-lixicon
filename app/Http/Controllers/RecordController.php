@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Form;
 use App\Models\Record;
+use App\Models\Sop;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,46 @@ class RecordController extends Controller
 {
     /** Bytes. Mirrors SPEC.md §7.7. */
     private const MAX_UPLOAD_KB = 20480;
+
+    /**
+     * The filled-form list: every scanned record in the archive, newest first,
+     * above a panel that files more. Unlike the panel on a form's own page,
+     * this one has to ask which SOP and which form the scan belongs to.
+     */
+    public function index(Request $request): View
+    {
+        $records = Record::with(['form.sop', 'uploader'])
+            ->when($request->string('q')->toString(), function ($query, $term) {
+                $query->where('title', 'like', "%{$term}%");
+            })
+            ->orderByDesc('record_date')
+            ->orderByDesc('id')
+            ->paginate(25)
+            ->withQueryString();
+
+        // Feeds the two dependent selects. Every SOP is listed, including those
+        // with no forms yet — an empty form select says more than a missing SOP.
+        $sops = Sop::with(['forms' => fn ($query) => $query->orderBy('form_code')])
+            ->orderBy('sop_code')
+            ->orderBy('current_revision')
+            ->get()
+            ->map(fn (Sop $sop) => [
+                'id' => $sop->id,
+                'code' => $sop->codeWithRevision(),
+                'name' => $sop->sop_name,
+                'label' => $sop->codeWithRevision().' — '.$sop->sop_name,
+                'forms_count' => $sop->forms->count(),
+                'forms' => $sop->forms->map(fn (Form $form) => [
+                    'id' => $form->id,
+                    'code' => $form->form_code,
+                    'name' => $form->form_name,
+                    'label' => $form->form_code.' — '.$form->form_name,
+                    'revision' => $form->current_revision,
+                ])->values(),
+            ]);
+
+        return view('records.index', compact('records', 'sops'));
+    }
 
     /**
      * One file per request. The upload screen posts each scan separately so a

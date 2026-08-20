@@ -6,13 +6,13 @@
 @section('breadcrumbs')
     @include('partials.breadcrumbs', ['items' => [
         ['label' => 'Master List', 'url' => route('sops.index')],
-        ['label' => $sop->sop_code, 'url' => route('sops.show', $sop)],
+        ['label' => $sop->codeWithRevision(), 'url' => route('sops.show', $sop)],
         ['label' => 'Edit'],
     ]])
 @endsection
 
 @section('content')
-    <form action="{{ route('sops.update', $sop) }}" method="POST" class="max-w-xl space-y-5 rounded-lg border border-ink-200 bg-white p-6">
+    <form action="{{ route('sops.update', $sop) }}" method="POST" class="max-w-2xl space-y-5 rounded-lg border border-ink-200 bg-white p-6">
         @csrf
         @method('PUT')
         @include('sops._fields', ['sop' => $sop])

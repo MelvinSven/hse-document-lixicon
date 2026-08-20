@@ -7,15 +7,14 @@
 @section('breadcrumbs')
     @include('partials.breadcrumbs', ['items' => [
         ['label' => 'Master List', 'url' => route('sops.index')],
-        ['label' => $record->form->sop->sop_code, 'url' => route('sops.show', $record->form->sop)],
+        ['label' => $record->form->sop->codeWithRevision(), 'url' => route('sops.show', $record->form->sop)],
         ['label' => $record->form->form_code, 'url' => route('forms.show', $record->form)],
         ['label' => 'Edit record'],
     ]])
 @endsection
 
 @section('actions')
-    <a href="{{ route('records.view', $record) }}" target="_blank" rel="noopener"
-       class="rounded-md border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 transition hover:bg-ink-50">Open PDF</a>
+    
 @endsection
 
 @section('content')

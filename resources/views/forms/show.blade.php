@@ -7,7 +7,7 @@
 @section('breadcrumbs')
     @include('partials.breadcrumbs', ['items' => [
         ['label' => 'Master List', 'url' => route('sops.index')],
-        ['label' => $form->sop->sop_code, 'url' => route('sops.show', $form->sop)],
+        ['label' => $form->sop->codeWithRevision(), 'url' => route('sops.show', $form->sop)],
         ['label' => $form->form_code],
     ]])
 @endsection
@@ -19,7 +19,8 @@
 @section('content')
 
 <div x-data="uploader({
-        url: @js(route('records.store', $form)),
+        urlTemplate: @js(route('records.store', ['form' => '__FORM__'])),
+        formId: @js($form->id),
         csrf: @js(csrf_token()),
         revision: @js($form->current_revision),
         today: @js(now()->toDateString())
@@ -45,7 +46,7 @@
     <template x-if="files.length">
         <div class="mt-5 space-y-3">
             <template x-for="(item, i) in files" :key="item.key">
-                <div class="grid gap-3 rounded-md border border-ink-100 bg-ink-50 p-3 sm:grid-cols-[1fr_10rem_8rem_auto] sm:items-end">
+                <div class="grid gap-3 rounded-md border border-ink-100 bg-ink-50 p-3 sm:items-end">
                     <div>
                         <label class="block text-xs font-medium text-ink-600">Title</label>
                         <input type="text" x-model="item.title" :disabled="item.status === 'done'"
@@ -88,6 +89,63 @@
             </div>
         </div>
     </template>
+</div>
+
+<div class="mb-8 rounded-lg border border-ink-200 bg-white p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="text-sm font-semibold text-ink-900">Blank template</h2>
+            <p class="mt-0.5 text-xs text-ink-600">The Word or Excel document staff print and fill in. Every upload is kept, so an old record can still be read against the blank it came from.</p>
+        </div>
+        @include('partials.action-upload-template', [
+            'action' => route('templates.store', $form),
+            'label' => 'Upload a blank for '.$form->form_code.' (Word or Excel)',
+        ])
+    </div>
+
+    @if ($form->templates->isEmpty())
+        <p class="mt-4 text-sm text-ink-600">No template uploaded yet.</p>
+    @else
+        <table class="sheet mt-4 min-w-full text-sm">
+            <thead class="text-left text-xs font-semibold uppercase tracking-wide">
+                <tr>
+                    <th class="px-3 py-2">File</th>
+                    <th class="px-3 py-2">Kind</th>
+                    <th class="px-3 py-2">Form Revision</th>
+                    <th class="px-3 py-2 text-right">Size</th>
+                    <th class="px-3 py-2">Uploaded</th>
+                    <th class="px-3 py-2"><span class="sr-only">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($form->templates as $template)
+                    <tr class="transition">
+                        <td class="px-3 py-2">
+                            {{ $template->original_filename }}
+                            @if ($loop->first)
+                                <span class="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800">Current</span>
+                            @endif
+                        </td>
+                        <td class="px-3 py-2 text-ink-600">{{ $template->kind() }}</td>
+                        <td class="px-3 py-2 text-ink-600">{{ $template->revision }}</td>
+                        <td class="tnum px-3 py-2 text-right whitespace-nowrap text-ink-600">{{ $template->humanFileSize() }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap text-xs text-ink-600">
+                            {{ $template->created_at->format('d M Y') }}
+                            <span class="text-ink-400">· {{ $template->uploader?->name ?? 'unknown' }}</span>
+                        </td>
+                        <td class="px-3 py-2 whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-1">
+                                @include('partials.action-download', [
+                                    'url' => route('templates.download', $template),
+                                    'label' => 'Download '.$template->original_filename,
+                                ])
+                            </div>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 </div>
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">

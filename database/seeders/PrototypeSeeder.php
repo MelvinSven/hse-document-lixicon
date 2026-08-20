@@ -12,11 +12,10 @@ class PrototypeSeeder extends Seeder
      * The SOP and form catalogue for PT Lixicon Indonesia, transcribed from the
      * controlled master list (inject-data.md).
      *
-     * Codes are stored the way the master list writes them, with one split: the
-     * revision suffix on a form code (F-PRC-01.01.Rev.1) is held in
-     * current_revision rather than in form_code, so a revision bump does not
-     * rename the form. SOP codes keep their /Rev.n suffix — the sops table has
-     * no revision column.
+     * Codes are stored the way the master list writes them, minus the revision
+     * suffix: F-PRC-01.01.Rev.1 is filed as F-PRC-01.01 with current_revision
+     * Rev.1, and SOP-HRD-01/Rev.1 as SOP-HRD-01 with Rev.1. A revision bump
+     * then edits one field instead of renaming the document.
      *
      * Two SOPs list F-HSE-01.02 (Incident Investigation Report): SOP-HSE-01,
      * whose code prefix owns it, and SOP-ABMS-03, which reuses it. form_code is
@@ -36,7 +35,10 @@ class PrototypeSeeder extends Seeder
         foreach ($this->catalogue() as $entry) {
             $sop = Sop::firstOrCreate(
                 ['sop_code' => $entry['sop_code']],
-                ['sop_name' => $entry['sop_name']]
+                [
+                    'sop_name' => $entry['sop_name'],
+                    'current_revision' => $entry['sop_revision'] ?? 'Rev.0',
+                ]
             );
 
             foreach ($entry['forms'] as $form) {
@@ -54,9 +56,11 @@ class PrototypeSeeder extends Seeder
 
     /**
      * Each form is [code, name], or [code, name, revision] where the master
-     * list gives something other than Rev.0.
+     * list gives something other than Rev.0. sop_revision is omitted where the
+     * master list writes no suffix (IMM-01, SOP-ABMS-04); those default to
+     * Rev.0.
      *
-     * @return array<int, array{sop_code: string, sop_name: string, forms: array<int, array<int, string>>}>
+     * @return array<int, array{sop_code: string, sop_revision?: string, sop_name: string, forms: array<int, array<int, string>>}>
      */
     private function catalogue(): array
     {
@@ -67,21 +71,24 @@ class PrototypeSeeder extends Seeder
                 'forms' => [],
             ],
             [
-                'sop_code' => 'SOP-ENG-01/Rev.0',
+                'sop_code' => 'SOP-ENG-01',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Control of Design & Development',
                 'forms' => [
                     ['F-ENG-01.01', 'Shedule Shop Drawing'],
                 ],
             ],
             [
-                'sop_code' => 'SOP-COMC-01/Rev.0',
+                'sop_code' => 'SOP-COMC-01',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Customer Order, Feedback, and Satisfaction Monitoring',
                 'forms' => [
                     ['F-COMC-01.01', 'Customer Satisfaction Survey'],
                 ],
             ],
             [
-                'sop_code' => 'SOP-HRD-01/Rev.1',
+                'sop_code' => 'SOP-HRD-01',
+                'sop_revision' => 'Rev.1',
                 'sop_name' => 'Recruitment',
                 'forms' => [
                     ['F-HRD-01.01', 'Manpower Request (Permintaan Karyawan)'],
@@ -100,7 +107,8 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-HRD-02/Rev.1',
+                'sop_code' => 'SOP-HRD-02',
+                'sop_revision' => 'Rev.1',
                 'sop_name' => 'Matrix, Competency, and Performance Evaluation',
                 'forms' => [
                     ['F-HRD-02.01', 'Competency Matrix'],
@@ -109,7 +117,8 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-HRD-03/Rev.1',
+                'sop_code' => 'SOP-HRD-03',
+                'sop_revision' => 'Rev.1',
                 'sop_name' => 'Training',
                 'forms' => [
                     ['F-HRD-03.01', 'Training Plan (Rencana Pelatihan)'],
@@ -119,12 +128,14 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-PRO-01/Rev.1',
+                'sop_code' => 'SOP-PRO-01',
+                'sop_revision' => 'Rev.1',
                 'sop_name' => 'Control of Project and Services',
                 'forms' => [],
             ],
             [
-                'sop_code' => 'SOP-PRC-01/Rev.0',
+                'sop_code' => 'SOP-PRC-01',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Purchasing and External Provider Control',
                 'forms' => [
                     ['F-PRC-01.01', 'Purchase Order', 'Rev.1'],
@@ -136,14 +147,16 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-MR-01/Rev.0',
+                'sop_code' => 'SOP-MR-01',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Management Review',
                 'forms' => [
                     ['F-MR-01.01', 'Management Review Meeting'],
                 ],
             ],
             [
-                'sop_code' => 'SOP-DOC-01/Rev.1',
+                'sop_code' => 'SOP-DOC-01',
+                'sop_revision' => 'Rev.1',
                 'sop_name' => 'Control of Documentation',
                 'forms' => [
                     ['F-DOC-01.01', 'Master List Document'],
@@ -152,7 +165,8 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-MRO-01/Rev.0',
+                'sop_code' => 'SOP-MRO-01',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Management of Risks and Opportunities',
                 'forms' => [
                     ['F-MRO-01.01', 'Risk & Opportunities Assesment (Top Management)'],
@@ -166,14 +180,16 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-NCR-01/Rev.0',
+                'sop_code' => 'SOP-NCR-01',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Nonconformity and Corrective Action',
                 'forms' => [
                     ['F-NCR-01.01', 'Non-conformity Report'],
                 ],
             ],
             [
-                'sop_code' => 'SOP-COMM-01/Rev.0',
+                'sop_code' => 'SOP-COMM-01',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Communication Participation and Consultation',
                 'forms' => [
                     ['F-COMM-01.01', 'Weekly Meeting'],
@@ -183,7 +199,8 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-MTN-01/Rev.1',
+                'sop_code' => 'SOP-MTN-01',
+                'sop_revision' => 'Rev.1',
                 'sop_name' => 'Maintenance Process',
                 'forms' => [
                     ['F-MTN-01.01', 'Equipment Malfunction Report'],
@@ -194,7 +211,8 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-STR-01/Rev.1',
+                'sop_code' => 'SOP-STR-01',
+                'sop_revision' => 'Rev.1',
                 'sop_name' => 'Materials Handling & Storage',
                 'forms' => [
                     ['F-STR-01.01', 'PPE Receipt Form'],
@@ -203,12 +221,14 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-MOC-01/Rev.0',
+                'sop_code' => 'SOP-MOC-01',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Management of Changes',
                 'forms' => [],
             ],
             [
-                'sop_code' => 'SOP-ABMS-01/Rev.0',
+                'sop_code' => 'SOP-ABMS-01',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Due Diligence',
                 'forms' => [
                     ['F-ABMS-01.01', 'Due Diligence Checklist Initial Screening'],
@@ -216,14 +236,16 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-ABMS-02/Rev.1',
+                'sop_code' => 'SOP-ABMS-02',
+                'sop_revision' => 'Rev.1',
                 'sop_name' => 'Whistleblowing and Anti-Bribery Reporting',
                 'forms' => [
                     ['F-ABMS-WB-01.01', 'ABMS Reporting Register'],
                 ],
             ],
             [
-                'sop_code' => 'SOP-ABMS-03/Rev.0',
+                'sop_code' => 'SOP-ABMS-03',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Bribery Environmental & OH&S Incident Investigation',
                 'forms' => [
                     ['F-ABMS-INV-01.01', 'Bribery, Environmental & OH&S Case Register'],
@@ -238,7 +260,8 @@ class PrototypeSeeder extends Seeder
                 'forms' => [],
             ],
             [
-                'sop_code' => 'SOP-HSE-01/Rev.0',
+                'sop_code' => 'SOP-HSE-01',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Emergency Preparedness and responses',
                 'forms' => [
                     ['F-HSE-01.01', 'Emergency Drill Report'],
@@ -248,7 +271,8 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-HSE-02/Rev.0',
+                'sop_code' => 'SOP-HSE-02',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Legislative & Legal Compliance',
                 'forms' => [
                     ['F-HSE-02.01', 'Legal & Other Requirements Register'],
@@ -257,7 +281,8 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-HSE-03/Rev.0',
+                'sop_code' => 'SOP-HSE-03',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Management of Hazardous & Toxic (B3)',
                 'forms' => [
                     ['F-HSE-03-01', 'Log Book Limbah'],
@@ -265,7 +290,8 @@ class PrototypeSeeder extends Seeder
                 ],
             ],
             [
-                'sop_code' => 'SOP-HSE-04/Rev.0',
+                'sop_code' => 'SOP-HSE-04',
+                'sop_revision' => 'Rev.0',
                 'sop_name' => 'Hazard Identification, Risk Assessment, and Determining Control (HIRADC) and Environmental Aspect-Impact Identification',
                 'forms' => [
                     ['F-HSE-04.01', 'Hazard Identification, Risk Assessment, and Determining Control (HIRADC)'],

@@ -11,7 +11,16 @@ class Sop extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['sop_code', 'sop_name'];
+    protected $fillable = ['sop_code', 'current_revision', 'sop_name'];
+
+    /**
+     * How the controlled document names itself, and the only way to tell two
+     * revisions of one SOP apart in a breadcrumb or a search result.
+     */
+    public function codeWithRevision(): string
+    {
+        return $this->sop_code.'/'.$this->current_revision;
+    }
 
     public function forms(): HasMany
     {

@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FormController;
+use App\Http\Controllers\FormTemplateController;
 use App\Http\Controllers\RecordController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SopController;
@@ -27,6 +28,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/forms/{form}/edit', [FormController::class, 'edit'])->name('forms.edit');
     Route::put('/forms/{form}', [FormController::class, 'update'])->name('forms.update');
     Route::delete('/forms/{form}', [FormController::class, 'destroy'])->name('forms.destroy');
+
+    // Blank templates: the printable Word or Excel document behind a form.
+    Route::post('/forms/{form}/templates', [FormTemplateController::class, 'store'])->name('templates.store');
+    Route::get('/templates/{template}/download', [FormTemplateController::class, 'download'])->name('templates.download');
+
+    // The filled-form list: every scanned record, and the panel that adds more.
+    Route::get('/uploads', [RecordController::class, 'index'])->name('records.index');
 
     // Uploads post one file at a time from the bulk upload panel.
     Route::post('/forms/{form}/records', [RecordController::class, 'store'])->name('records.store');

@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\Sop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SopController extends Controller
@@ -15,6 +16,9 @@ class SopController extends Controller
     {
         $sops = Sop::withCount(['forms', 'records'])
             ->orderBy('sop_code')
+            // Revisions of one SOP sort together. Plain string order, so Rev.10
+            // would land before Rev.2 — no SOP is near that yet.
+            ->orderBy('current_revision')
             ->get();
 
         return view('sops.index', compact('sops'));
@@ -30,14 +34,14 @@ class SopController extends Controller
         $data = $this->validated($request);
 
         $sop = Sop::create($data);
-        ActivityLog::record('create', $sop, "Created SOP {$sop->sop_code} — {$sop->sop_name}");
+        ActivityLog::record('create', $sop, "Created SOP {$sop->codeWithRevision()} — {$sop->sop_name}");
 
         return redirect()->route('sops.show', $sop)->with('status', 'SOP created.');
     }
 
     public function show(Sop $sop): View
     {
-        $forms = $sop->forms()->withCount('records')->orderBy('form_code')->get();
+        $forms = $sop->forms()->with('currentTemplate')->orderBy('form_code')->get();
 
         return view('sops.show', compact('sop', 'forms'));
     }
@@ -50,7 +54,7 @@ class SopController extends Controller
     public function update(Request $request, Sop $sop): RedirectResponse
     {
         $sop->update($this->validated($request, $sop));
-        ActivityLog::record('edit', $sop, "Edited SOP {$sop->sop_code} — {$sop->sop_name}");
+        ActivityLog::record('edit', $sop, "Edited SOP {$sop->codeWithRevision()} — {$sop->sop_name}");
 
         return redirect()->route('sops.show', $sop)->with('status', 'SOP updated.');
     }
@@ -75,7 +79,13 @@ class SopController extends Controller
     private function validated(Request $request, ?Sop $sop = null): array
     {
         return $request->validate([
-            'sop_code' => ['required', 'string', 'max:255', 'unique:sops,sop_code'.($sop ? ",{$sop->id}" : '')],
+            'sop_code' => [
+                'required', 'string', 'max:255',
+                Rule::unique('sops', 'sop_code')
+                    ->where(fn ($query) => $query->where('current_revision', $request->input('current_revision')))
+                    ->ignore($sop),
+            ],
+            'current_revision' => ['required', 'string', 'max:255'],
             'sop_name' => ['required', 'string', 'max:255'],
         ]);
     }

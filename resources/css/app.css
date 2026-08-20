@@ -24,6 +24,12 @@
     --color-row-hover: oklch(0.945 0.028 253);
 }
 
+/* Alpine hides these until it boots; without the rule the SOP dropdown flashes
+   open on every page load. */
+[x-cloak] {
+    display: none !important;
+}
+
 /* Tabular figures keep record dates and file sizes aligned down a column. */
 .tnum {
     font-variant-numeric: tabular-nums;

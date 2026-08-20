@@ -22,7 +22,7 @@
         </form>
 
         <nav class="ml-auto flex items-center gap-1 text-sm">
-            @php($nav = ['sops.index' => 'Master List', 'activity' => 'Activity'])
+            @php($nav = ['sops.index' => 'Master List', 'records.index' => 'Uploads', 'activity' => 'Activity'])
             @foreach ($nav as $route => $label)
                 <a href="{{ route($route) }}"
                    class="rounded px-2.5 py-1.5 transition {{ request()->routeIs($route) ? 'bg-ink-800 text-white' : 'text-ink-400 hover:text-ink-100' }}">{{ $label }}</a>

@@ -2,12 +2,12 @@
 
 @section('title', $sop->sop_name)
 @section('heading', $sop->sop_name)
-@section('subheading', $sop->sop_code)
+@section('subheading', $sop->sop_code.' · '.$sop->current_revision)
 
 @section('breadcrumbs')
     @include('partials.breadcrumbs', ['items' => [
         ['label' => 'Master List', 'url' => route('sops.index')],
-        ['label' => $sop->sop_code],
+        ['label' => $sop->codeWithRevision()],
     ]])
 @endsection
 
@@ -27,7 +27,7 @@
                         <th class="px-3 py-2">Form Code</th>
                         <th class="px-3 py-2">Form Name</th>
                         <th class="px-3 py-2">Revision</th>
-                        <th class="px-3 py-2 text-right">Records</th>
+                        <th class="px-3 py-2">Template</th>
                         <th class="px-3 py-2"><span class="sr-only">Actions</span></th>
                     </tr>
                 </thead>
@@ -41,7 +41,22 @@
                                 <a href="{{ route('forms.show', $form) }}" class="font-medium hover:text-accent hover:underline">{{ $form->form_name }}</a>
                             </td>
                             <td class="px-3 py-2 text-ink-600">{{ $form->current_revision }}</td>
-                            <td class="tnum px-3 py-2 text-right text-ink-600">{{ $form->records_count }}</td>
+                            <td class="px-3 py-2">
+                                <div class="flex items-center gap-1">
+                                    @if ($form->currentTemplate)
+                                        @include('partials.action-download', [
+                                            'url' => route('templates.download', $form->currentTemplate),
+                                            'label' => 'Download blank '.$form->form_code.' ('.$form->currentTemplate->original_filename.')',
+                                        ])
+                                    @else
+                                        <span class="text-xs text-ink-400">None</span>
+                                    @endif
+                                    @include('partials.action-upload-template', [
+                                        'action' => route('templates.store', $form),
+                                        'label' => 'Upload a blank for '.$form->form_code.' (Word or Excel)',
+                                    ])
+                                </div>
+                            </td>
                             <td class="px-3 py-2">
                                 <div class="flex items-center justify-end gap-1">
                                     @include('partials.action-edit', [

@@ -11,7 +11,7 @@
 @endsection
 
 @section('content')
-    <form action="{{ route('sops.store') }}" method="POST" class="max-w-xl space-y-5 rounded-lg border border-ink-200 bg-white p-6">
+    <form action="{{ route('sops.store') }}" method="POST" class="max-w-2xl space-y-5 rounded-lg border border-ink-200 bg-white p-6">
         @csrf
         @include('sops._fields', ['sop' => null])
 

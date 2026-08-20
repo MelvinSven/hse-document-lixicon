@@ -35,7 +35,7 @@
                             </td>
                             <td class="px-3 py-2">
                                 <a href="{{ route('sops.show', $record->form->sop) }}" class="hover:text-accent hover:underline">{{ $record->form->sop->sop_name }}</a>
-                                <span class="block font-mono text-xs text-ink-400">{{ $record->form->sop->sop_code }}</span>
+                                <span class="block font-mono text-xs text-ink-400">{{ $record->form->sop->codeWithRevision() }}</span>
                             </td>
                             <td class="px-3 py-2 text-right whitespace-nowrap">
                                 <a href="{{ route('records.download', $record) }}" class="text-xs text-ink-600 hover:text-accent hover:underline">Download</a>

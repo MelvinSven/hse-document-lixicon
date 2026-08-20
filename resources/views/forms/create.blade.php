@@ -2,12 +2,12 @@
 
 @section('title', 'Add Form')
 @section('heading', 'Add Form')
-@section('subheading', 'Under '.$sop->sop_code.' — '.$sop->sop_name)
+@section('subheading', 'Under '.$sop->codeWithRevision().' — '.$sop->sop_name)
 
 @section('breadcrumbs')
     @include('partials.breadcrumbs', ['items' => [
         ['label' => 'Master List', 'url' => route('sops.index')],
-        ['label' => $sop->sop_code, 'url' => route('sops.show', $sop)],
+        ['label' => $sop->codeWithRevision(), 'url' => route('sops.show', $sop)],
         ['label' => 'Add Form'],
     ]])
 @endsection

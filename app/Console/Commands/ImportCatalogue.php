@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Models\ActivityLog;
-use App\Models\Form;
 use App\Models\Sop;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -58,19 +57,25 @@ class ImportCatalogue extends Command
 
         DB::transaction(function () use ($catalogue, &$tally) {
             foreach ($catalogue as $entry) {
-                $sop = Sop::firstWhere('sop_code', $entry['code']);
+                $sop = Sop::where('sop_code', $entry['code'])
+                    ->where('current_revision', $entry['revision'])
+                    ->first();
 
                 if ($sop) {
                     $sop->update(['sop_name' => $entry['name']]);
                     $tally['sop_updated']++;
                 } else {
-                    $sop = Sop::create(['sop_code' => $entry['code'], 'sop_name' => $entry['name']]);
+                    $sop = Sop::create([
+                        'sop_code' => $entry['code'],
+                        'sop_name' => $entry['name'],
+                        'current_revision' => $entry['revision'],
+                    ]);
                     $tally['sop_created']++;
-                    ActivityLog::record('create', $sop, "Imported SOP {$sop->sop_code} - {$sop->sop_name}");
+                    ActivityLog::record('create', $sop, "Imported SOP {$sop->codeWithRevision()} - {$sop->sop_name}");
                 }
 
                 foreach ($entry['forms'] as $form) {
-                    $existing = Form::firstWhere('form_code', $form['code']);
+                    $existing = $sop->forms()->firstWhere('form_code', $form['code']);
 
                     if ($existing) {
                         $existing->update([
@@ -124,8 +129,9 @@ class ImportCatalogue extends Command
             $formName = $cells[4] ?? '';
 
             if ($sopCode !== '') {
-                $catalogue[$sopCode] = ['code' => $sopCode, 'name' => $sopName, 'forms' => []];
-                $current = $sopCode;
+                $sop = $this->sop($sopCode, $sopName);
+                $catalogue[$sop['code']] = $sop;
+                $current = $sop['code'];
             }
 
             if ($formCode === '' || $formCode === '-') {
@@ -138,29 +144,34 @@ class ImportCatalogue extends Command
                 continue;
             }
 
+            // Keyed on the stored code, not the raw cell: the same form at two
+            // revisions is still one document.
+            $parsed = $this->form($formCode, $formName);
+
             // The same form code listed under two SOPs is a cross-reference, not
             // two documents. File it under the SOP its own code points at.
-            if (isset($seenForms[$formCode])) {
-                $winner = $this->bestOwner($formCode, [$seenForms[$formCode], $current]);
-                $loser = $winner === $seenForms[$formCode] ? $current : $seenForms[$formCode];
+            if (isset($seenForms[$parsed['code']])) {
+                $owner = $seenForms[$parsed['code']];
+                $winner = $this->bestOwner($parsed['code'], [$owner, $current]);
+                $loser = $winner === $owner ? $current : $owner;
 
-                $problems[] = "Form {$formCode} is listed under both {$seenForms[$formCode]} and {$current} "
+                $problems[] = "Form {$formCode} is listed under both {$owner} and {$current} "
                     ."— filed under {$winner}, not duplicated under {$loser}.";
 
-                if ($winner !== $seenForms[$formCode]) {
-                    $catalogue[$seenForms[$formCode]]['forms'] = array_values(array_filter(
-                        $catalogue[$seenForms[$formCode]]['forms'],
-                        fn ($f) => $f['code'] !== $formCode
+                if ($winner !== $owner) {
+                    $catalogue[$owner]['forms'] = array_values(array_filter(
+                        $catalogue[$owner]['forms'],
+                        fn ($f) => $f['code'] !== $parsed['code']
                     ));
-                    $seenForms[$formCode] = $current;
-                    $catalogue[$current]['forms'][] = $this->form($formCode, $formName);
+                    $seenForms[$parsed['code']] = $current;
+                    $catalogue[$current]['forms'][] = $parsed;
                 }
 
                 continue;
             }
 
-            $seenForms[$formCode] = $current;
-            $catalogue[$current]['forms'][] = $this->form($formCode, $formName);
+            $seenForms[$parsed['code']] = $current;
+            $catalogue[$current]['forms'][] = $parsed;
         }
 
         return [array_values($catalogue), $problems];
@@ -187,18 +198,34 @@ class ImportCatalogue extends Command
     }
 
     /**
-     * Form codes carry their revision as a suffix (F-PRC-01.01.Rev.1). Lift it
-     * into current_revision so uploads default correctly, but leave the code
-     * itself exactly as the document controller wrote it.
+     * SOP codes carry their revision after a slash (SOP-HRD-01/Rev.1). Split it
+     * out, so a revision bump edits one field instead of renaming the SOP.
+     */
+    private function sop(string $code, string $name): array
+    {
+        preg_match('#^(.*)/(Rev\.\d+)$#i', $code, $match);
+
+        return [
+            'code' => $match[1] ?? $code,
+            'name' => $name,
+            'revision' => $match[2] ?? 'Rev.0',
+            'forms' => [],
+        ];
+    }
+
+    /**
+     * Form codes carry their revision as a suffix (F-PRC-01.01.Rev.1). Split it
+     * out the same way, so uploads default to the right revision and the code
+     * stays stable across revisions.
      */
     private function form(string $code, string $name): array
     {
-        preg_match('/[.\-](Rev\.\d+)$/i', $code, $match);
+        preg_match('/^(.*)[.\-](Rev\.\d+)$/i', $code, $match);
 
         return [
-            'code' => $code,
+            'code' => $match[1] ?? $code,
             'name' => $name,
-            'revision' => $match[1] ?? 'Rev.0',
+            'revision' => $match[2] ?? 'Rev.0',
         ];
     }
 
