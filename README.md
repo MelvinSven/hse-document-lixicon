@@ -40,19 +40,62 @@ npm run dev            # only while changing CSS or JS
 
 ## Signing in
 
-The prototype uses one shared account for the whole HR team, per SPEC.md Q10.
+One account per department, each reaching only its own SOPs. HRD reaches every
+SOP and may add, edit and delete on the master list. Only `admin` manages
+accounts, edits the grant matrix and reads the activity log. See SPEC.md §4 Roles
+for the grants.
 
-| Email | Password |
+| Username | Role | Password |
+|---|---|---|
+| `admin` | Admin — every SOP, and manages the system | value of `ADMIN_PASSWORD` in `.env` |
+| `hrd` | HRD — every SOP, full CRUD, administers nothing | value of `DEFAULT_ROLE_PASSWORD` |
+| `management` | Management | " |
+| `commercial` | Commercial | " |
+| `finance` | Finance | " |
+| `purchasing` | Purchasing | " |
+| `hse` | HSE | " |
+| `project` | Project | " |
+| `facility` | Facility | " |
+
+Both variables default to `lixicon2026`.
+
+**Change them before this system holds real employee records**, then run
+`php artisan db:seed --class="Database\Seeders\UserSeeder"` to apply it — editing
+`.env` alone does not change accounts that already exist. Use the `--class` form:
+it rotates passwords without touching the document catalogue.
+
+The Admin adds, edits and removes accounts under **Users**, and edits which SOPs
+each role reaches under **Roles**. Re-running `RoleSeeder` will not undo those
+edits: it only writes grants for a role that has none.
+
+Every upload is attributed to the account that filed it.
+
+## Testing
+
+```bash
+php artisan test                       # everything
+php artisan test --filter=RoleAccess   # one suite
+```
+
+Runs against SQLite in memory (`phpunit.xml`) — no database setup, nothing touched
+on disk. Uploads are faked with `Storage::fake('local')`.
+
+| Suite | Covers |
 |---|---|
-| `hr@lixicon.co.id` | value of `HR_PASSWORD` in `.env` (`lixicon2026` by default) |
+| `AuthTest` | Sign in and out, bad credentials, guest redirects, login throttle, password hashing |
+| `SopCrudTest` | SOP create/edit/delete, delete blocked while forms exist, grant cleanup on delete |
+| `FormCrudTest` | Form create/edit/delete, delete blocked while records exist, template files removed from disk |
+| `FormRevisionTest` | The same form code at two revisions under one SOP |
+| `RecordUploadTest` | PDF-only, 20 MB ceiling, no future dates, revision default, duplicate-filename warning |
+| `RecordLifecycleTest` | Inline view vs. download, missing-file 404, edit, hard delete takes the file |
+| `FormTemplateTest` | Word/Excel blanks, rejection of anything else, download, delete promotes the previous |
+| `SearchTest` | Title, form code/name, SOP code/name, revision, date; no reach inside the PDF |
+| `TemplateFinderTest` | The master-list finder: rows, blanks, download links, and the scoping behind them |
+| `RoleAccessTest` | Scoping, 403s on direct URLs, upload gate, search leaks, code-namespace guard |
+| `AdminManagementTest` | Account CRUD, last-admin guards, grant matrix add/remove |
+| `ActivityLogTest` | What is logged, what is deliberately not, ordering, pagination |
 
-**Change `HR_PASSWORD` before this system holds real employee records**, then run
-`php artisan db:seed --class=UserSeeder` to apply it — editing `.env` alone does
-not change an account that already exists. Use the `--class` form: it rotates the
-password without touching the document catalogue. Every
-upload is attributed to this single account; `uploaded_by` and
-`activity_logs.user_id` are real foreign keys, so individual accounts can be
-introduced later without a data migration.
+Every named route but Laravel's two internal `storage.local` ones is exercised.
 
 ## Where uploaded files live
 
@@ -70,9 +113,8 @@ code changes.
 
 Development here runs MariaDB 10.4 (bundled with XAMPP); production targets
 MySQL. Nothing in the application depends on a MariaDB-specific feature. The one
-piece of vendor SQL is the retention scope in `app/Models/Record.php`, which uses
-`DATE_ADD(..., INTERVAL ... YEAR)` — valid on both MySQL and MariaDB, but not on
-SQLite, so tests must run against a MySQL-family database.
+piece of vendor SQL was the retention scope, removed 2026-08-19 (SPEC.md §11), so
+no raw SQL remains and the test suite runs on SQLite in memory — see `phpunit.xml`.
 
 `php artisan db:show` reports an error under MariaDB because it queries a
 MySQL-only `performance_schema` table. The connection itself is fine.
@@ -80,18 +122,25 @@ MySQL-only `performance_schema` table. The connection itself is fine.
 ## Layout
 
 ```
-app/Models/            Sop, Form, Record, ActivityLog
-app/Http/Controllers/  one per resource, plus Search, Retention, ActivityLog
-database/seeders/      PrototypeSeeder — the SOP and form catalogue
+app/Models/            Sop, Form, Record, FormTemplate, ActivityLog, Role
+app/Http/Controllers/  one per resource, plus Search and ActivityLog
+app/Http/Controllers/Admin/  user accounts and the role grant matrix
+app/Policies/          SOP access, one policy per resource
+database/seeders/      RoleSeeder (roles and grants), UserSeeder (accounts),
+                       PrototypeSeeder (the SOP and form catalogue)
 resources/views/       Blade templates, Tailwind 4, Alpine for the upload panel
 resources/js/app.js    the bulk upload component
+tests/Feature/         one suite per feature area — see Testing above
+database/factories/    model factories used by the suites
 ```
 
 ## Deliberately not built
 
-Blank template versioning, OCR and full-text search, per-form custom fields,
-role-based permissions, approval workflow, and download logging. Each was
-considered and rejected — the reasoning is in SPEC.md §9.
+OCR and full-text search, per-form custom fields, approval workflow, and download
+logging. Each was considered and rejected — the reasoning is in SPEC.md §9.
+
+Role-based permissions were on that list until 2026-08-21, when they were built;
+SPEC.md §11 records the reversal and the two decisions inside it worth knowing.
 
 Retention tracking was specified and built, then withdrawn; SPEC.md §11 records
 what was removed and how to reinstate it.

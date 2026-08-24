@@ -15,19 +15,25 @@ class FormController extends Controller
 {
     public function create(Sop $sop): View
     {
+        $this->authorize('create', [Form::class, $sop]);
+
         return view('forms.create', compact('sop'));
     }
 
     public function store(Request $request, Sop $sop): RedirectResponse
     {
-        $form = $sop->forms()->create($this->validated($request, $sop->id));
-        ActivityLog::record('create', $form, "Created form {$form->form_code} — {$form->form_name}");
+        $this->authorize('create', [Form::class, $sop]);
 
-        return redirect()->route('forms.show', $form)->with('status', 'Form created.');
+        $form = $sop->forms()->create($this->validated($request, $sop->id));
+        ActivityLog::record('create', $form, "Membuat formulir {$form->codeWithRevision()} — {$form->form_name}");
+
+        return redirect()->route('forms.show', $form)->with('status', 'Formulir dibuat.');
     }
 
     public function show(Request $request, Form $form): View
     {
+        $this->authorize('view', $form);
+
         $form->load(['sop', 'templates.uploader']);
 
         $records = $form->records()
@@ -45,6 +51,8 @@ class FormController extends Controller
 
     public function edit(Form $form): View
     {
+        $this->authorize('update', $form);
+
         $form->load('sop');
 
         return view('forms.edit', compact('form'));
@@ -52,17 +60,21 @@ class FormController extends Controller
 
     public function update(Request $request, Form $form): RedirectResponse
     {
-        $form->update($this->validated($request, $form->sop_id, $form));
-        ActivityLog::record('edit', $form, "Edited form {$form->form_code} — {$form->form_name}");
+        $this->authorize('update', $form);
 
-        return redirect()->route('forms.show', $form)->with('status', 'Form updated.');
+        $form->update($this->validated($request, $form->sop_id, $form));
+        ActivityLog::record('edit', $form, "Mengubah formulir {$form->codeWithRevision()} — {$form->form_name}");
+
+        return redirect()->route('forms.show', $form)->with('status', 'Formulir diperbarui.');
     }
 
     public function destroy(Form $form): RedirectResponse
     {
+        $this->authorize('delete', $form);
+
         if ($form->records()->exists()) {
             return back()->withErrors([
-                'form' => 'This form still holds records. Delete them first.',
+                'form' => 'Formulir ini masih memiliki rekaman. Hapus rekamannya terlebih dahulu.',
             ]);
         }
 
@@ -76,12 +88,14 @@ class FormController extends Controller
 
         $form->delete();
 
-        return redirect()->route('sops.show', $sop)->with('status', 'Form deleted.');
+        return redirect()->route('sops.show', $sop)->with('status', 'Formulir dihapus.');
     }
 
     /**
-     * A form code has to be unique within its SOP, not across the archive: two
-     * revisions of one SOP carry the same form codes.
+     * A form code is unique within its SOP *at a given revision*, not across the
+     * archive and not across revisions: two revisions of one SOP carry the same
+     * form codes, and one SOP may hold the same form at two revisions while the
+     * older blank is still in force.
      */
     private function validated(Request $request, int $sopId, ?Form $form = null): array
     {
@@ -89,7 +103,8 @@ class FormController extends Controller
             'form_code' => [
                 'required', 'string', 'max:255',
                 Rule::unique('forms', 'form_code')
-                    ->where(fn ($query) => $query->where('sop_id', $sopId))
+                    ->where(fn ($query) => $query->where('sop_id', $sopId)
+                        ->where('current_revision', $request->input('current_revision')))
                     ->ignore($form),
             ],
             'form_name' => ['required', 'string', 'max:255'],

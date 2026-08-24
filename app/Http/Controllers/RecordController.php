@@ -20,24 +20,30 @@ class RecordController extends Controller
     private const MAX_UPLOAD_KB = 20480;
 
     /**
-     * The filled-form list: every scanned record in the archive, newest first,
-     * above a panel that files more. Unlike the panel on a form's own page,
-     * this one has to ask which SOP and which form the scan belongs to.
+     * The upload screen. Nothing but the panel that files scans: it has to ask
+     * which SOP and which form each one belongs to, so it carries the two
+     * dependent comboboxes. The filed records themselves are listed on the form
+     * they belong to, where the rest of that form's context already sits.
+     *
+     * A form page links here with ?form=, which preselects both pickers so the
+     * question is not asked twice. The answer is looked up in the payload below
+     * rather than fetched: an id nobody may reach simply finds nothing, and the
+     * page opens with the pickers empty instead of refusing to open.
+     *
+     * The SOP payload behind the comboboxes is scoped, but that is presentation
+     * only — store() posts a form id straight from the client, so
+     * RecordPolicy::create is the gate that actually holds.
      */
     public function index(Request $request): View
     {
-        $records = Record::with(['form.sop', 'uploader'])
-            ->when($request->string('q')->toString(), function ($query, $term) {
-                $query->where('title', 'like', "%{$term}%");
-            })
-            ->orderByDesc('record_date')
-            ->orderByDesc('id')
-            ->paginate(25)
-            ->withQueryString();
+        $this->authorize('viewAny', Record::class);
 
-        // Feeds the two dependent selects. Every SOP is listed, including those
-        // with no forms yet — an empty form select says more than a missing SOP.
-        $sops = Sop::with(['forms' => fn ($query) => $query->orderBy('form_code')])
+        $user = Auth::user();
+
+        // Every SOP is listed, including those with no forms yet — an empty form
+        // select says more than a missing SOP.
+        $sops = Sop::visibleTo($user)
+            ->with(['forms' => fn ($query) => $query->orderBy('form_code')->orderBy('current_revision')])
             ->orderBy('sop_code')
             ->orderBy('current_revision')
             ->get()
@@ -47,16 +53,33 @@ class RecordController extends Controller
                 'name' => $sop->sop_name,
                 'label' => $sop->codeWithRevision().' — '.$sop->sop_name,
                 'forms_count' => $sop->forms->count(),
+                // Code and label carry the revision, as the SOP entries above do:
+                // one SOP can hold the same form at two revisions, and picking
+                // between them has to be possible by sight and by typing.
                 'forms' => $sop->forms->map(fn (Form $form) => [
                     'id' => $form->id,
-                    'code' => $form->form_code,
+                    'code' => $form->codeWithRevision(),
                     'name' => $form->form_name,
-                    'label' => $form->form_code.' — '.$form->form_name,
+                    'label' => $form->codeWithRevision().' — '.$form->form_name,
                     'revision' => $form->current_revision,
                 ])->values(),
             ]);
 
-        return view('records.index', compact('records', 'sops'));
+        // Both ids, so the picker has no second lookup to do: the SOP the form
+        // sits under is decided here, where the payload is already in hand.
+        $requested = $request->integer('form');
+        $preselect = null;
+
+        if ($requested) {
+            foreach ($sops as $sop) {
+                if ($sop['forms']->contains('id', $requested)) {
+                    $preselect = ['sop' => $sop['id'], 'form' => $requested];
+                    break;
+                }
+            }
+        }
+
+        return view('records.index', compact('sops', 'preselect'));
     }
 
     /**
@@ -66,11 +89,14 @@ class RecordController extends Controller
      */
     public function store(Request $request, Form $form): JsonResponse
     {
+        $this->authorize('create', [Record::class, $form]);
+
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.self::MAX_UPLOAD_KB],
             'title' => ['required', 'string', 'max:255'],
             'record_date' => ['required', 'date', 'before_or_equal:today'],
             'template_revision' => ['nullable', 'string', 'max:255'],
+            'proyek' => ['nullable', 'string', 'max:255'],
         ]);
 
         $file = $request->file('file');
@@ -86,6 +112,7 @@ class RecordController extends Controller
             'title' => $validated['title'],
             'record_date' => $validated['record_date'],
             'template_revision' => ($validated['template_revision'] ?? null) ?: $form->current_revision,
+            'proyek' => $validated['proyek'] ?? null,
             'file_path' => $path,
             'original_filename' => $originalName,
             'file_size' => $file->getSize(),
@@ -93,21 +120,23 @@ class RecordController extends Controller
             'uploaded_by' => Auth::id(),
         ]);
 
-        ActivityLog::record('upload', $record, "Uploaded \"{$record->title}\" to {$form->form_code}");
+        ActivityLog::record('upload', $record, "Mengunggah \"{$record->title}\" ke {$form->codeWithRevision()}");
 
         return response()->json([
             'id' => $record->id,
             'title' => $record->title,
             'duplicate_filename' => $duplicate,
             'message' => $duplicate
-                ? "Uploaded. Note: a file named {$originalName} already exists under this form."
-                : 'Uploaded.',
+                ? "Terunggah. Catatan: berkas bernama {$originalName} sudah ada pada formulir ini."
+                : 'Terunggah.',
         ], 201);
     }
 
     /** Inline view. Files are never publicly linked; every read passes auth. */
     public function view(Record $record): StreamedResponse
     {
+        $this->authorize('view', $record);
+
         abort_unless(Storage::disk('local')->exists($record->file_path), 404);
 
         return Storage::disk('local')->response(
@@ -120,6 +149,8 @@ class RecordController extends Controller
 
     public function download(Record $record): StreamedResponse
     {
+        $this->authorize('view', $record);
+
         abort_unless(Storage::disk('local')->exists($record->file_path), 404);
 
         return Storage::disk('local')->download($record->file_path, $record->original_filename);
@@ -127,6 +158,8 @@ class RecordController extends Controller
 
     public function edit(Record $record): View
     {
+        $this->authorize('update', $record);
+
         $record->load('form.sop');
 
         return view('records.edit', compact('record'));
@@ -134,16 +167,19 @@ class RecordController extends Controller
 
     public function update(Request $request, Record $record): RedirectResponse
     {
+        $this->authorize('update', $record);
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'record_date' => ['required', 'date', 'before_or_equal:today'],
             'template_revision' => ['nullable', 'string', 'max:255'],
+            'proyek' => ['nullable', 'string', 'max:255'],
         ]);
 
         $record->update($validated);
-        ActivityLog::record('edit', $record, "Edited record \"{$record->title}\"");
+        ActivityLog::record('edit', $record, "Mengubah rekaman \"{$record->title}\"");
 
-        return redirect()->route('forms.show', $record->form)->with('status', 'Record updated.');
+        return redirect()->route('forms.show', $record->form)->with('status', 'Rekaman diperbarui.');
     }
 
     /**
@@ -153,11 +189,13 @@ class RecordController extends Controller
      */
     public function destroy(Record $record): RedirectResponse
     {
+        $this->authorize('delete', $record);
+
         $form = $record->form;
 
         Storage::disk('local')->delete($record->file_path);
         $record->delete();
 
-        return redirect()->route('forms.show', $form)->with('status', 'Record deleted permanently.');
+        return redirect()->route('forms.show', $form)->with('status', 'Rekaman dihapus permanen.');
     }
 }

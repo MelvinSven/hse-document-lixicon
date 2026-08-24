@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="id" class="h-full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,19 +17,24 @@
         </a>
 
         <form action="{{ route('search') }}" method="GET" class="order-last w-full sm:order-none sm:ml-4 sm:w-auto sm:flex-1 sm:max-w-md">
-            <input type="search" name="q" value="{{ request('q') }}" placeholder="Search records, forms, SOPs…"
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari dokumen, formulir, SOP…"
                    class="w-full rounded-md border-0 bg-ink-800 px-3 py-1.5 text-sm text-ink-100 placeholder:text-ink-400 focus:ring-2 focus:ring-accent focus:outline-none">
         </form>
 
         <nav class="ml-auto flex items-center gap-1 text-sm">
-            @php($nav = ['sops.index' => 'Master List', 'records.index' => 'Uploads', 'activity' => 'Activity'])
+            {{-- Activity, Users and Roles are admin-only. The routes enforce it;
+                 this only keeps a link out of sight that would 403 anyway. --}}
+            @php($nav = ['sops.index' => 'Master List', 'records.index' => 'Unggahan'])
+            @if (auth()->user()?->isAdmin())
+                @php($nav += ['activity' => 'Aktivitas', 'admin.users.index' => 'Pengguna', 'admin.roles.index' => 'Peran'])
+            @endif
             @foreach ($nav as $route => $label)
                 <a href="{{ route($route) }}"
                    class="rounded px-2.5 py-1.5 transition {{ request()->routeIs($route) ? 'bg-ink-800 text-white' : 'text-ink-400 hover:text-ink-100' }}">{{ $label }}</a>
             @endforeach
             <form action="{{ route('logout') }}" method="POST" class="ml-2">
                 @csrf
-                <button type="submit" class="rounded px-2.5 py-1.5 text-ink-400 transition hover:text-ink-100">Sign out</button>
+                <button type="submit" class="rounded px-2.5 py-1.5 text-ink-400 transition hover:text-ink-100">Keluar</button>
             </form>
         </nav>
     </div>

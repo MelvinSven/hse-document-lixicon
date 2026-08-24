@@ -33,7 +33,7 @@
                :class="{{ $prefix }}Id ? 'border-accent' : ''">
 
         <button type="button" x-show="{{ $prefix }}Query" x-on:click="clear{{ $cap }}(); $refs.{{ $prefix }}?.focus()"
-                title="Clear" aria-label="Clear the {{ $label }}"
+                title="Bersihkan" aria-label="Bersihkan {{ $label }}"
                 class="absolute inset-y-0 right-0 mt-1 flex w-8 items-center justify-center text-ink-400 transition hover:text-red-700">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>

@@ -75,13 +75,17 @@ class ImportCatalogue extends Command
                 }
 
                 foreach ($entry['forms'] as $form) {
-                    $existing = $sop->forms()->firstWhere('form_code', $form['code']);
+                    // Matched on code *and* revision, as the SOP lookup above
+                    // is. A form code can name two revisions under one SOP now,
+                    // and matching on the code alone would pick whichever row
+                    // came first and overwrite its revision with the other's.
+                    $existing = $sop->forms()
+                        ->where('form_code', $form['code'])
+                        ->where('current_revision', $form['revision'])
+                        ->first();
 
                     if ($existing) {
-                        $existing->update([
-                            'form_name' => $form['name'],
-                            'current_revision' => $form['revision'],
-                        ]);
+                        $existing->update(['form_name' => $form['name']]);
                         $tally['form_updated']++;
 
                         continue;
@@ -114,6 +118,7 @@ class ImportCatalogue extends Command
         $catalogue = [];
         $problems = [];
         $seenForms = [];
+        $seenRevisions = [];
         $current = null;
 
         foreach (file($path, FILE_IGNORE_NEW_LINES) as $number => $raw) {
@@ -148,9 +153,20 @@ class ImportCatalogue extends Command
             // revisions is still one document.
             $parsed = $this->form($formCode, $formName);
 
+            // The same code at the same revision under the same SOP is one
+            // document listed twice. A *different* revision is a reissue, and
+            // both blanks belong in the master list.
+            $revisionKey = $current.'|'.$parsed['code'].'|'.$parsed['revision'];
+
+            if (isset($seenRevisions[$revisionKey])) {
+                $problems[] = "Form {$formCode} is listed twice under {$current} at {$parsed['revision']} — filed once.";
+
+                continue;
+            }
+
             // The same form code listed under two SOPs is a cross-reference, not
             // two documents. File it under the SOP its own code points at.
-            if (isset($seenForms[$parsed['code']])) {
+            if (isset($seenForms[$parsed['code']]) && $seenForms[$parsed['code']] !== $current) {
                 $owner = $seenForms[$parsed['code']];
                 $winner = $this->bestOwner($parsed['code'], [$owner, $current]);
                 $loser = $winner === $owner ? $current : $owner;
@@ -164,6 +180,7 @@ class ImportCatalogue extends Command
                         fn ($f) => $f['code'] !== $parsed['code']
                     ));
                     $seenForms[$parsed['code']] = $current;
+                    $seenRevisions[$revisionKey] = true;
                     $catalogue[$current]['forms'][] = $parsed;
                 }
 
@@ -171,6 +188,7 @@ class ImportCatalogue extends Command
             }
 
             $seenForms[$parsed['code']] = $current;
+            $seenRevisions[$revisionKey] = true;
             $catalogue[$current]['forms'][] = $parsed;
         }
 

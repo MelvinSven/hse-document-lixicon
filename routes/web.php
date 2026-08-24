@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\FormTemplateController;
@@ -34,7 +36,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/templates/{template}/download', [FormTemplateController::class, 'download'])->name('templates.download');
     Route::delete('/templates/{template}', [FormTemplateController::class, 'destroy'])->name('templates.destroy');
 
-    // The filled-form list: every scanned record, and the panel that adds more.
+    // The upload panel. Scans are filed from here; they are listed on the form
+    // they belong to, not here.
     Route::get('/uploads', [RecordController::class, 'index'])->name('records.index');
 
     // Uploads post one file at a time from the bulk upload panel.
@@ -47,4 +50,13 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/search', SearchController::class)->name('search');
     Route::get('/activity', ActivityLogController::class)->name('activity');
+
+    // Accounts and the SOP grant matrix. Admin only — the gate is defined in
+    // AppServiceProvider, and every controller here assumes it has held.
+    Route::middleware('can:administer')->prefix('admin')->name('admin.')->group(function () {
+        Route::resource('users', UserController::class)->except(['show']);
+        Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
+        Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+    });
 });

@@ -22,19 +22,25 @@ class FormTemplateController extends Controller
 
     public function store(Request $request, Form $form): RedirectResponse
     {
+        $this->authorize('create', [FormTemplate::class, $form]);
+
         $request->validate([
             'template' => [
                 'required', 'file', 'max:'.self::MAX_UPLOAD_KB,
                 'mimes:doc,docx,xls,xlsx',
             ],
         ], [
-            'template.mimes' => 'The template must be a Word or Excel file (.doc, .docx, .xls, .xlsx).',
+            'template.mimes' => 'Formulir kosong harus berupa berkas Word atau Excel (.doc, .docx, .xls, .xlsx).',
         ]);
 
         $file = $request->file('template');
 
+        // Re-uploading a blank reissues it: the row below is Rev.0, this one is
+        // Rev.1, and nobody has to remember to type that (2026-08-24).
+        $revision = $form->nextTemplateRevision();
+
         $template = $form->templates()->create([
-            'revision' => $form->current_revision,
+            'revision' => $revision,
             'file_path' => $file->store("templates/{$form->id}", 'local'),
             'original_filename' => $file->getClientOriginalName(),
             'file_size' => $file->getSize(),
@@ -45,18 +51,21 @@ class FormTemplateController extends Controller
         ActivityLog::record(
             'upload',
             $template,
-            "Uploaded template {$template->original_filename} for {$form->form_code} ({$template->revision})"
+            "Mengunggah formulir kosong {$template->original_filename} ({$revision}) untuk {$form->codeWithRevision()}"
         );
 
-        return back()->with('status', "Template uploaded for {$form->form_code}.");
+        return back()->with('status', "Formulir kosong diunggah untuk {$form->codeWithRevision()} sebagai {$revision}.");
     }
 
     /**
      * Templates are blanks, not employee data, but they live on the private
-     * disk with everything else and are read through an authenticated route.
+     * disk with everything else, and are read through a route that checks the
+     * caller's role against the owning SOP — a direct URL is not a way in.
      */
     public function download(FormTemplate $template): StreamedResponse
     {
+        $this->authorize('view', $template);
+
         abort_unless(Storage::disk('local')->exists($template->file_path), 404);
 
         return Storage::disk('local')->download($template->file_path, $template->original_filename);
@@ -71,9 +80,11 @@ class FormTemplateController extends Controller
      */
     public function destroy(FormTemplate $template): RedirectResponse
     {
+        $this->authorize('delete', $template);
+
         Storage::disk('local')->delete($template->file_path);
         $template->delete();
 
-        return back()->with('status', "Template {$template->original_filename} deleted.");
+        return back()->with('status', "Formulir kosong {$template->original_filename} dihapus.");
     }
 }

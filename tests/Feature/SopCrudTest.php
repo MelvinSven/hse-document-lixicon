@@ -1,0 +1,202 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ActivityLog;
+use App\Models\Form;
+use App\Models\RoleSopAccess;
+use App\Models\Sop;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SopCrudTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_the_master_list_lists_sops_with_their_counts(): void
+    {
+        $sop = Sop::factory()->create(['sop_name' => 'Training']);
+        Form::factory()->count(3)->create(['sop_id' => $sop->id]);
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.index'))
+            ->assertOk()
+            ->assertSee('Training')
+            ->assertSee($sop->sop_code);
+    }
+
+    public function test_an_empty_master_list_says_so(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('sops.index'))
+            ->assertOk()
+            ->assertSee('Belum ada SOP');
+    }
+
+    public function test_an_sop_can_be_created(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('sops.store'), [
+                'sop_code' => 'SOP-NEW-01',
+                'current_revision' => 'Rev.0',
+                'sop_name' => 'Brand New Procedure',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'SOP dibuat.');
+
+        $this->assertDatabaseHas('sops', ['sop_code' => 'SOP-NEW-01', 'sop_name' => 'Brand New Procedure']);
+    }
+
+    public function test_creating_an_sop_is_logged(): void
+    {
+        $this->actingAs($this->admin())->post(route('sops.store'), [
+            'sop_code' => 'SOP-LOG-01',
+            'current_revision' => 'Rev.0',
+            'sop_name' => 'Logged Procedure',
+        ]);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'action' => 'create',
+            'subject_type' => 'Sop',
+            'description' => 'Membuat SOP SOP-LOG-01/Rev.0 — Logged Procedure',
+        ]);
+    }
+
+    public function test_every_field_is_required(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('sops.store'), [])
+            ->assertSessionHasErrors(['sop_code', 'current_revision', 'sop_name']);
+    }
+
+    public function test_the_same_code_and_revision_cannot_be_filed_twice(): void
+    {
+        Sop::factory()->create(['sop_code' => 'SOP-DUP-01', 'current_revision' => 'Rev.0']);
+
+        $this->actingAs($this->admin())
+            ->post(route('sops.store'), [
+                'sop_code' => 'SOP-DUP-01',
+                'current_revision' => 'Rev.0',
+                'sop_name' => 'Duplicate',
+            ])
+            ->assertSessionHasErrors('sop_code');
+    }
+
+    public function test_the_same_code_at_a_new_revision_is_a_separate_document(): void
+    {
+        Sop::factory()->create(['sop_code' => 'SOP-REV-01', 'current_revision' => 'Rev.0']);
+
+        $this->actingAs($this->admin())
+            ->post(route('sops.store'), [
+                'sop_code' => 'SOP-REV-01',
+                'current_revision' => 'Rev.1',
+                'sop_name' => 'Reissued',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(2, Sop::where('sop_code', 'SOP-REV-01')->count());
+    }
+
+    public function test_an_sop_shows_its_forms(): void
+    {
+        $sop = Sop::factory()->create();
+        $form = Form::factory()->create(['sop_id' => $sop->id, 'form_name' => 'Competency Matrix']);
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.show', $sop))
+            ->assertOk()
+            ->assertSee('Competency Matrix')
+            ->assertSee($form->form_code);
+    }
+
+    public function test_an_sop_with_no_forms_says_so(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('sops.show', Sop::factory()->create()))
+            ->assertOk()
+            ->assertSee('SOP ini belum memiliki formulir.');
+    }
+
+    public function test_an_sop_can_be_edited(): void
+    {
+        $sop = Sop::factory()->create(['sop_name' => 'Old Name']);
+
+        $this->actingAs($this->admin())
+            ->put(route('sops.update', $sop), [
+                'sop_code' => $sop->sop_code,
+                'current_revision' => 'Rev.2',
+                'sop_name' => 'New Name',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'SOP diperbarui.');
+
+        $this->assertSame('New Name', $sop->fresh()->sop_name);
+        $this->assertSame('Rev.2', $sop->fresh()->current_revision);
+    }
+
+    public function test_an_empty_sop_can_be_deleted(): void
+    {
+        $sop = Sop::factory()->create();
+
+        $this->actingAs($this->admin())
+            ->delete(route('sops.destroy', $sop))
+            ->assertRedirect(route('sops.index'))
+            ->assertSessionHas('status', 'SOP dihapus.');
+
+        $this->assertDatabaseMissing('sops', ['id' => $sop->id]);
+    }
+
+    /** Deleting an SOP must never quietly take a shelf of records with it. */
+    public function test_an_sop_holding_forms_cannot_be_deleted(): void
+    {
+        $sop = Sop::factory()->create();
+        Form::factory()->create(['sop_id' => $sop->id]);
+
+        $this->actingAs($this->admin())
+            ->delete(route('sops.destroy', $sop))
+            ->assertSessionHasErrors('sop');
+
+        $this->assertDatabaseHas('sops', ['id' => $sop->id]);
+    }
+
+    /** A stale grant would silently re-grant the code if it were recreated. */
+    public function test_deleting_the_last_revision_clears_its_grants(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-GONE-01', 'current_revision' => 'Rev.0']);
+        $this->member(['SOP-GONE-01']);
+
+        $this->actingAs($this->admin())->delete(route('sops.destroy', $sop));
+
+        $this->assertDatabaseMissing('role_sop_access', ['sop_code' => 'SOP-GONE-01']);
+    }
+
+    public function test_deleting_one_revision_keeps_the_grant_for_the_other(): void
+    {
+        $older = Sop::factory()->create(['sop_code' => 'SOP-KEEP-01', 'current_revision' => 'Rev.0']);
+        Sop::factory()->create(['sop_code' => 'SOP-KEEP-01', 'current_revision' => 'Rev.1']);
+        $this->member(['SOP-KEEP-01']);
+
+        $this->actingAs($this->admin())->delete(route('sops.destroy', $older));
+
+        $this->assertDatabaseHas('role_sop_access', ['sop_code' => 'SOP-KEEP-01']);
+    }
+
+    public function test_the_create_and_edit_screens_render(): void
+    {
+        $sop = Sop::factory()->create();
+
+        $this->actingAs($this->admin())->get(route('sops.create'))->assertOk()->assertSee('Tambah SOP');
+        $this->actingAs($this->admin())->get(route('sops.edit', $sop))->assertOk()->assertSee($sop->sop_code);
+    }
+
+    public function test_deletion_is_not_logged(): void
+    {
+        $sop = Sop::factory()->create();
+        ActivityLog::query()->delete();
+
+        $this->actingAs($this->admin())->delete(route('sops.destroy', $sop));
+
+        // SPEC.md §8: hard delete, nothing retained. Deliberate, not an oversight.
+        $this->assertSame(0, ActivityLog::count());
+    }
+}

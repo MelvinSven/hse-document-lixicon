@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -20,8 +20,9 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
-        'email',
+        'username',
         'password',
+        'role_id',
     ];
 
     /**
@@ -42,8 +43,54 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class);
+    }
+
+    /**
+     * Manages accounts, edits the grant matrix, reads the activity log. The
+     * document-level counterpart is hasFullAccess() — an Admin has both, a role
+     * such as HRD has only the second (2026-08-24).
+     */
+    public function isAdmin(): bool
+    {
+        return (bool) $this->role?->is_admin;
+    }
+
+    /**
+     * Reaches every SOP, form, record and template without a grant, and writes
+     * them. Admin implies this, so the flag never has to be set on both.
+     */
+    public function hasFullAccess(): bool
+    {
+        return (bool) ($this->role?->is_admin || $this->role?->has_full_access);
+    }
+
+    /**
+     * The SOP codes this user may reach.
+     *
+     * Empty for a full-access role — they never consult this list, they bypass
+     * it. Also empty for a user with no role at all, which denies everything: a
+     * nullable role_id has to fail closed.
+     *
+     * @return array<int, string>
+     */
+    public function accessibleSopCodes(): array
+    {
+        return $this->role?->sopCodes() ?? [];
+    }
+
+    public function canAccessSopCode(?string $code): bool
+    {
+        if ($this->hasFullAccess()) {
+            return true;
+        }
+
+        return $code !== null && in_array($code, $this->accessibleSopCodes(), true);
     }
 }

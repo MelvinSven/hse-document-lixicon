@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,7 @@ class Record extends Model
         'title',
         'record_date',
         'template_revision',
+        'proyek',
         'file_path',
         'original_filename',
         'file_size',
@@ -38,6 +40,18 @@ class Record extends Model
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    /** Records reachable through this user's granted SOPs. See Sop::scopeVisibleTo. */
+    public function scopeVisibleTo(Builder $query, ?User $user): Builder
+    {
+        if ($user?->hasFullAccess()) {
+            return $query;
+        }
+
+        $codes = $user?->accessibleSopCodes() ?? [];
+
+        return $query->whereHas('form.sop', fn (Builder $sop) => $sop->whereIn('sop_code', $codes));
     }
 
     public function humanFileSize(): string
