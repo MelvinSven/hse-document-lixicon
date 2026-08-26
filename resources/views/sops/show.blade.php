@@ -31,7 +31,7 @@
                         <th class="px-3 py-2">Nama Formulir</th>
                         <th class="px-3 py-2">Revisi</th>
                         <th class="px-3 py-2">Formulir Kosong</th>
-                        <th class="px-3 py-2"><span class="sr-only">Aksi</span></th>
+                        <th class="px-3 py-2">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -61,7 +61,7 @@
                                 </div>
                             </td>
                             <td class="px-3 py-2">
-                                <div class="flex items-center justify-end gap-1">
+                                <div class="flex items-center gap-1">
                                     @include('partials.action-edit', [
                                         'url' => route('forms.edit', $form),
                                         'label' => 'Ubah '.$form->codeWithRevision(),

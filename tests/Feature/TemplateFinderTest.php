@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Form;
 use App\Models\FormTemplate;
+use App\Models\Record;
 use App\Models\Sop;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -41,8 +42,26 @@ class TemplateFinderTest extends TestCase
         $this->actingAs($this->admin())
             ->get(route('sops.index'))
             ->assertOk()
-            ->assertSee('Cari formulir atau formulir kosong', false)
-            ->assertSee('templateFinder()', false);
+            ->assertSee('Cari kode SOP, nama formulir, nama unggahan', false)
+            ->assertSee('templateFinder(', false);
+    }
+
+    /** The header bar came out on 2026-08-26; this box replaced it. */
+    public function test_the_navigation_bar_carries_no_search_box(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('sops.index'))
+            ->assertOk()
+            ->assertDontSee('Cari dokumen, formulir, SOP', false)
+            ->assertDontSee(route('search'), false);
+    }
+
+    public function test_a_submitted_term_comes_back_in_the_box(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('sops.index', ['q' => 'Attendance']))
+            ->assertOk()
+            ->assertSee('value="Attendance"', false);
     }
 
     public function test_every_form_is_listed_with_its_blank(): void
@@ -184,8 +203,194 @@ class TemplateFinderTest extends TestCase
         }
     }
 
-    /** The header search stays records-only — SPEC.md Q20 is unchanged. */
-    public function test_the_finder_does_not_change_the_header_search(): void
+    /**
+     * The uploads half, which the box took over from the header bar on
+     * 2026-08-26. Server side and paginated, unlike the form rows above it: the
+     * archive is budgeted at 30,000 files (SPEC.md §5).
+     */
+    public function test_a_submitted_term_finds_an_uploaded_record(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HRD-03', 'sop_name' => 'Training']);
+        $form = $this->formWithBlank($sop, 'F-HRD-03.02', 'Attendance Form');
+
+        Record::factory()->create([
+            'form_id' => $form->id,
+            'title' => 'Induction session March',
+            'original_filename' => 'absensi-induksi.pdf',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.index', ['q' => 'Induction']))
+            ->assertOk()
+            ->assertSee('Induction session March');
+    }
+
+    public function test_an_upload_is_found_by_its_filename(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HRD-03']);
+        $form = $this->formWithBlank($sop, 'F-HRD-03.02', 'Attendance Form');
+
+        Record::factory()->create([
+            'form_id' => $form->id,
+            'title' => 'Induction session March',
+            'original_filename' => 'absensi-induksi.pdf',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.index', ['q' => 'absensi-induksi']))
+            ->assertOk()
+            ->assertSee('Induction session March');
+    }
+
+    /** Nothing is fetched until something is typed. */
+    public function test_no_uploads_are_listed_without_a_term(): void
+    {
+        $response = $this->actingAs($this->admin())->get(route('sops.index'))->assertOk();
+
+        $this->assertSame('', $response->viewData('term'));
+        $this->assertCount(0, $response->viewData('records'));
+    }
+
+    /**
+     * The live search: ?fragment=1 answers the uploads half on its own, and the
+     * box swaps it in as you type without a reload (2026-08-26).
+     *
+     * It is a partial, not a page — nothing above it comes back, or every
+     * keystroke would repaint the master list into the middle of itself.
+     */
+    public function test_the_fragment_returns_the_uploads_half_alone(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HRD-03', 'sop_name' => 'Training']);
+        $form = $this->formWithBlank($sop, 'F-HRD-03.02', 'Attendance Form');
+
+        Record::factory()->create(['form_id' => $form->id, 'title' => 'Induction session March']);
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.index', ['q' => 'Induction', 'fragment' => 1]))
+            ->assertOk()
+            ->assertSee('Induction session March')
+            ->assertDontSee('Kode SOP')
+            ->assertDontSee('Kode Formulir');
+    }
+
+    /**
+     * The load-bearing one. The fragment is a second URL that emits record
+     * markup, so visibleTo() has to hold on it exactly as it does on the page.
+     */
+    public function test_the_fragment_never_returns_another_departments_uploads(): void
+    {
+        $mine = Sop::factory()->create(['sop_code' => 'SOP-HSE-01']);
+        $theirs = Sop::factory()->create(['sop_code' => 'SOP-PRC-01']);
+
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($mine, 'F-HSE-01.01', 'Inspeksi')->id,
+            'title' => 'Laporan inspeksi',
+        ]);
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($theirs, 'F-PRC-01.01', 'Pesanan')->id,
+            'title' => 'Laporan pembelian',
+        ]);
+
+        $this->actingAs($this->member(['SOP-HSE-01'], 'hse'))
+            ->get(route('sops.index', ['q' => 'Laporan', 'fragment' => 1]))
+            ->assertOk()
+            ->assertSee('Laporan inspeksi')
+            ->assertDontSee('Laporan pembelian');
+    }
+
+    /**
+     * Kategori stays admin-only on the fragment path too.
+     *
+     * The role is named 'accounting' and its SOP is not: the term reaches this
+     * record through the grant matrix or not at all, which is the only way to
+     * tell the kategori path apart from a plain code match.
+     */
+    public function test_the_fragment_answers_a_category_only_for_an_admin(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HSE-01', 'sop_name' => 'Emergency']);
+        $form = $this->formWithBlank($sop, 'F-HSE-01.01', 'Inspeksi');
+        Record::factory()->create(['form_id' => $form->id, 'title' => 'Laporan inspeksi']);
+
+        $member = $this->member(['SOP-HSE-01'], 'accounting');
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.index', ['q' => 'Accounting', 'fragment' => 1]))
+            ->assertOk()
+            ->assertSee('Laporan inspeksi');
+
+        $this->actingAs($member)
+            ->get(route('sops.index', ['q' => 'Accounting', 'fragment' => 1]))
+            ->assertOk()
+            ->assertDontSee('Laporan inspeksi');
+    }
+
+    /**
+     * Page links carry the term and nothing else. Were ?fragment=1 to survive
+     * into them, following one from the swapped-in markup would put the bare
+     * partial in the browser as if it were a page.
+     */
+    public function test_pagination_links_keep_the_term_and_drop_the_fragment_flag(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HRD-03']);
+        $form = $this->formWithBlank($sop, 'F-HRD-03.02', 'Attendance Form');
+
+        Record::factory()->count(30)->create(['form_id' => $form->id, 'title' => 'Induction session']);
+
+        $content = $this->actingAs($this->admin())
+            ->get(route('sops.index', ['q' => 'Induction', 'fragment' => 1]))
+            ->assertOk()
+            ->assertSee('page=2')
+            ->getContent();
+
+        $this->assertStringNotContainsString('fragment', $content);
+    }
+
+    /**
+     * Kategori is a role name, so searching one has to reach the uploads under
+     * every SOP that role was granted — the Kategori column made the name
+     * visible, and this makes it searchable.
+     */
+    public function test_an_admin_finds_a_form_and_its_uploads_by_category(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HSE-01', 'sop_name' => 'Emergency']);
+        $form = $this->formWithBlank($sop, 'F-HSE-01.01', 'Drill Log');
+        Record::factory()->create(['form_id' => $form->id, 'title' => 'Fire drill June']);
+        $this->member(['SOP-HSE-01'], 'hse');
+
+        $response = $this->actingAs($this->admin())
+            ->get(route('sops.index', ['q' => 'Hse']))
+            ->assertOk()
+            ->assertSee('Fire drill June');
+
+        // The form row is filtered in the browser, so what the server owes it is
+        // the role name in its haystack.
+        $this->assertStringContainsString('hse', $response->getContent());
+    }
+
+    /**
+     * The mirror of the column test: a role name is a grant-matrix fact, and a
+     * non-admin's page must not carry one — not in a cell, not in a haystack.
+     */
+    public function test_a_category_never_reaches_a_non_admins_haystack(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HSE-01', 'sop_name' => 'Emergency']);
+        $this->formWithBlank($sop, 'F-HSE-01.01', 'Drill Log');
+        $user = $this->member(['SOP-HSE-01'], 'accounting');
+
+        // Searched on the form, not on the role name: the term itself is echoed
+        // back into the box, and would answer for its own presence.
+        $response = $this->actingAs($user)->get(route('sops.index', ['q' => 'Drill']))->assertOk();
+
+        $this->assertNull($response->viewData('categories'));
+        $this->assertStringNotContainsString('accounting', strtolower($response->getContent()));
+    }
+
+    /**
+     * /search stays records-only. It lost its bar on 2026-08-26 and answers by
+     * URL alone now, but a form with no upload behind it is still not a record
+     * and must not appear there — SPEC.md Q20 is unchanged.
+     */
+    public function test_the_record_search_never_returns_a_form(): void
     {
         $sop = Sop::factory()->create();
         $this->formWithBlank($sop, 'F-ONLY-01.01', 'Blank Only Form', 'only.docx');

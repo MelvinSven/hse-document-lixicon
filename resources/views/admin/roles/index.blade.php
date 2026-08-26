@@ -16,7 +16,7 @@
                     <th class="px-3 py-2">Peran</th>
                     <th class="px-3 py-2 text-right">SOP</th>
                     <th class="px-3 py-2 text-right">Pengguna</th>
-                    <th class="px-3 py-2"><span class="sr-only">Aksi</span></th>
+                    <th class="px-3 py-2">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -28,7 +28,7 @@
                         </td>
                         <td class="tnum px-3 py-2 text-right text-ink-600">{{ $role->users_count }}</td>
                         <td class="px-3 py-2">
-                            <div class="flex items-center justify-end gap-1">
+                            <div class="flex items-center gap-1">
                                 @if ($role->has_full_access || $role->is_admin)
                                     <span class="text-xs text-ink-400">Akses penuh</span>
                                 @else

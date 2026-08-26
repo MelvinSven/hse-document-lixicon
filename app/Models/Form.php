@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,18 @@ class Form extends Model
     public function sop(): BelongsTo
     {
         return $this->belongsTo(Sop::class);
+    }
+
+    /** Forms hanging off this user's granted SOPs. See Sop::scopeVisibleTo. */
+    public function scopeVisibleTo(Builder $query, ?User $user): Builder
+    {
+        if ($user?->hasFullAccess()) {
+            return $query;
+        }
+
+        $codes = $user?->accessibleSopCodes() ?? [];
+
+        return $query->whereHas('sop', fn (Builder $sop) => $sop->whereIn('sop_code', $codes));
     }
 
     public function records(): HasMany

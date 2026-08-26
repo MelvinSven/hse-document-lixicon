@@ -46,6 +46,16 @@ class FormController extends Controller
             ->paginate(25)
             ->withQueryString();
 
+        // Set by the upload panel, which files scans one fetch at a time and
+        // so has no redirect of its own to carry a flash message on.
+        $uploaded = $request->integer('uploaded');
+
+        if ($uploaded > 0) {
+            session()->now('status', $uploaded === 1
+                ? 'Formulir terisi diunggah.'
+                : "{$uploaded} formulir terisi diunggah.");
+        }
+
         return view('forms.show', compact('form', 'records'));
     }
 

@@ -56,7 +56,7 @@
                     <th class="px-3 py-2">Revisi</th>
                     <th class="px-3 py-2 text-right">Ukuran</th>
                     <th class="px-3 py-2">Diunggah</th>
-                    <th class="px-3 py-2"><span class="sr-only">Aksi</span></th>
+                    <th class="px-3 py-2">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -76,7 +76,7 @@
                             <span class="text-ink-400">· {{ $template->uploader?->name ?? 'tidak diketahui' }}</span>
                         </td>
                         <td class="px-3 py-2 whitespace-nowrap">
-                            <div class="flex items-center justify-end gap-1">
+                            <div class="flex items-center gap-1">
                                 @include('partials.action-download', [
                                     'url' => route('templates.download', $template),
                                     'label' => 'Unduh '.$template->original_filename,
@@ -116,11 +116,10 @@
                 <tr>
                     <th class="px-3 py-2">Tanggal Rekaman</th>
                     <th class="px-3 py-2">Judul</th>
-                    <th class="px-3 py-2">Revisi</th>
                     <th class="px-3 py-2">Proyek</th>
                     <th class="px-3 py-2 text-right">Ukuran</th>
                     <th class="px-3 py-2">Diunggah</th>
-                    <th class="px-3 py-2"><span class="sr-only">Aksi</span></th>
+                    <th class="px-3 py-2">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -131,7 +130,6 @@
                             <a href="{{ route('records.view', $record) }}" target="_blank" rel="noopener"
                                class="font-medium hover:text-accent hover:underline">{{ $record->title }}</a>
                         </td>
-                        <td class="px-3 py-2 text-ink-600">{{ $record->template_revision ?? '—' }}</td>
                         <td class="px-3 py-2 text-ink-600">{{ $record->proyek ?? '—' }}</td>
                         <td class="tnum px-3 py-2 text-right whitespace-nowrap text-ink-600">{{ $record->humanFileSize() }}</td>
                         <td class="px-3 py-2 whitespace-nowrap text-xs text-ink-600">
@@ -139,7 +137,7 @@
                             <span class="text-ink-400">· {{ $record->uploader?->name ?? 'tidak diketahui' }}</span>
                         </td>
                         <td class="px-3 py-2 whitespace-nowrap">
-                            <div class="flex items-center justify-end gap-1">
+                            <div class="flex items-center gap-1">
                                 @include('partials.action-download', [
                                     'url' => route('records.download', $record),
                                     'label' => 'Unduh '.$record->title,

@@ -78,6 +78,18 @@ class RecordUploadTest extends TestCase
         $this->assertSame('Rev.2', Record::firstOrFail()->template_revision);
     }
 
+    /**
+     * The shape the upload panel now posts: it stopped asking for a revision on
+     * 2026-08-26, so the key is absent rather than blank.
+     */
+    public function test_an_omitted_revision_falls_back_to_the_forms_current_one(): void
+    {
+        $this->upload()->assertCreated();
+
+        $this->assertSame('Rev.2', Record::firstOrFail()->template_revision);
+    }
+
+    /** Still honoured if posted — the edit screen and the API path both send it. */
     public function test_an_explicit_revision_is_kept(): void
     {
         $this->upload(['template_revision' => 'Rev.0'])->assertCreated();
@@ -90,6 +102,64 @@ class RecordUploadTest extends TestCase
         $this->upload(['proyek' => 'Proyek Menara'])->assertCreated();
 
         $this->assertSame('Proyek Menara', Record::firstOrFail()->proyek);
+    }
+
+    /**
+     * Where a finished batch lands, since 2026-08-26. The panel files scans one
+     * fetch at a time and so has no redirect of its own to carry a flash on —
+     * it sends the count on the URL and the form page says it.
+     */
+    public function test_the_form_page_reports_what_the_panel_just_filed(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('forms.show', [$this->form, 'uploaded' => 3]))
+            ->assertOk()
+            ->assertSee('3 formulir terisi diunggah.');
+    }
+
+    public function test_one_file_is_reported_in_the_singular(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('forms.show', [$this->form, 'uploaded' => 1]))
+            ->assertOk()
+            ->assertSee('Formulir terisi diunggah.');
+    }
+
+    public function test_the_form_page_says_nothing_when_nothing_was_filed(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('forms.show', $this->form))
+            ->assertOk()
+            ->assertDontSee('formulir terisi diunggah');
+    }
+
+    /** The panel needs the form page's URL to land on. */
+    public function test_the_panel_carries_the_form_page_url(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('records.index'))
+            ->assertOk()
+            ->assertSee('formUrlTemplate', false);
+    }
+
+    /**
+     * The revision came off the record table on 2026-08-26, after the upload
+     * panel stopped asking for one. It is still stored, and still editable on
+     * the record edit screen — it is only no longer a column.
+     */
+    public function test_the_record_table_does_not_show_a_revision(): void
+    {
+        $record = Record::factory()->create([
+            'form_id' => $this->form->id,
+            'title' => 'Signed sheet',
+            'template_revision' => 'Rev.99',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('forms.show', $this->form))
+            ->assertOk()
+            ->assertSee($record->title)
+            ->assertDontSee('Rev.99');
     }
 
     public function test_a_non_pdf_is_refused(): void

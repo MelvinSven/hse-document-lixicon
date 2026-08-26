@@ -17,7 +17,7 @@
                     <th class="px-3 py-2">Nama</th>
                     <th class="px-3 py-2">Nama Pengguna</th>
                     <th class="px-3 py-2">Peran</th>
-                    <th class="px-3 py-2"><span class="sr-only">Aksi</span></th>
+                    <th class="px-3 py-2">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -32,7 +32,7 @@
                             @endunless
                         </td>
                         <td class="px-3 py-2">
-                            <div class="flex items-center justify-end gap-1">
+                            <div class="flex items-center gap-1">
                                 @include('partials.action-edit', [
                                     'url' => route('admin.users.edit', $user),
                                     'label' => 'Ubah '.$user->username,

@@ -109,16 +109,33 @@ class SearchTest extends TestCase
         $this->search('INDUCTION')->assertSee('Induction session March');
     }
 
-    /** No OCR — the PDF's contents are not reachable. */
+    /** The name the scan was uploaded under, added 2026-08-26. */
+    public function test_a_record_is_found_by_its_uploaded_filename(): void
+    {
+        $this->record->update(['original_filename' => 'absensi-induksi-maret.pdf']);
+
+        $this->search('absensi-induksi')->assertSee('Induction session March');
+    }
+
+    /**
+     * No OCR — the PDF's contents are not reachable. The metadata around a scan
+     * is searchable; a phrase that only exists on the page inside it is not.
+     */
     public function test_the_search_does_not_reach_inside_the_pdf(): void
     {
-        $response = $this->search('scan-');
+        $response = $this->search('tanda tangan direktur');
 
         $this->assertCount(0, $response->viewData('results'));
     }
 
-    public function test_the_header_search_box_keeps_the_term(): void
+    /**
+     * The header search bar came out on 2026-08-26 and this page is now reached
+     * by URL alone, so the term lives in the query string rather than in a box.
+     * The master list's finder is where a term is typed — see
+     * TemplateFinderTest.
+     */
+    public function test_the_term_survives_into_the_view(): void
     {
-        $this->search('Induction')->assertSee('value="Induction"', false);
+        $this->assertSame('Induction', $this->search('Induction')->viewData('term'));
     }
 }

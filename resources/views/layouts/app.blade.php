@@ -16,15 +16,10 @@
             <span class="hidden text-xs text-ink-400 sm:inline">PT Lixicon Indonesia</span>
         </a>
 
-        <form action="{{ route('search') }}" method="GET" class="order-last w-full sm:order-none sm:ml-4 sm:w-auto sm:flex-1 sm:max-w-md">
-            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari dokumen, formulir, SOP…"
-                   class="w-full rounded-md border-0 bg-ink-800 px-3 py-1.5 text-sm text-ink-100 placeholder:text-ink-400 focus:ring-2 focus:ring-accent focus:outline-none">
-        </form>
-
         <nav class="ml-auto flex items-center gap-1 text-sm">
             {{-- Activity, Users and Roles are admin-only. The routes enforce it;
                  this only keeps a link out of sight that would 403 anyway. --}}
-            @php($nav = ['sops.index' => 'Master List', 'records.index' => 'Unggahan'])
+            @php($nav = ['dashboard' => 'Dashboard', 'sops.index' => 'Master List', 'records.index' => 'Unggahan'])
             @if (auth()->user()?->isAdmin())
                 @php($nav += ['activity' => 'Aktivitas', 'admin.users.index' => 'Pengguna', 'admin.roles.index' => 'Peran'])
             @endif

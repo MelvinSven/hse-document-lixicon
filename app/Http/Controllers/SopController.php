@@ -3,16 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\Record;
 use App\Models\RoleSopAccess;
 use App\Models\Sop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SopController extends Controller
 {
+    /** Matching records per page, under the finder. */
+    private const RECORDS_PER_PAGE = 25;
+
     /**
      * The landing screen: the master list itself, narrowed to this role.
      *
@@ -25,9 +33,27 @@ class SopController extends Controller
      * 25 SOPs and ~72 forms at production scale, so loading the lot is cheaper
      * than the round trip it saves.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Sop::class);
+
+        $term = trim($request->string('q')->toString());
+
+        // The uploads half on its own, for the finder's live search: the box
+        // refetches this as you type rather than reloading the master list
+        // (2026-08-26). Answered here rather than from a route of its own so
+        // there is one authorize(), one records() and one categories() behind
+        // both paths — a second definition of who may see what is exactly the
+        // kind of thing that drifts.
+        //
+        // Short-circuits before the SOP and form load below: none of it reaches
+        // the fragment, and it is the expensive half of this action.
+        if ($request->boolean('fragment')) {
+            return view('sops._records', [
+                'term' => $term,
+                'records' => $this->records($term, $this->categories()),
+            ]);
+        }
 
         $sops = Sop::visibleTo(Auth::user())
             ->withCount(['forms', 'records'])
@@ -42,8 +68,103 @@ class SopController extends Controller
             ->get();
 
         $forms = $sops->flatMap->forms;
+        $categories = $this->categories();
 
-        return view('sops.index', compact('sops', 'forms'));
+        return view('sops.index', [
+            'sops' => $sops,
+            'forms' => $forms,
+            'categories' => $categories,
+            'term' => $term,
+            'records' => $this->records($term, $categories),
+        ]);
+    }
+
+    /**
+     * The record half of the finder, since the header search bar came out on
+     * 2026-08-26 and this bar took its job over.
+     *
+     * Server side, unlike the form rows above it, and paginated: forms stop at
+     * ~72 and are cheaper to send whole than to fetch, while the archive is
+     * budgeted at 30,000 files (SPEC.md §5) and can never be.
+     *
+     * Record::matching() is the same definition /search runs, so the two screens
+     * cannot answer one term differently.
+     */
+    private function records(string $term, ?Collection $categories): LengthAwarePaginator
+    {
+        if ($term === '') {
+            // An empty paginator, not null: the view renders the same way with
+            // no query as with one that found nothing.
+            return new LengthAwarePaginator([], 0, self::RECORDS_PER_PAGE);
+        }
+
+        return Record::query()
+            ->visibleTo(Auth::user())
+            ->with(['form.sop', 'uploader'])
+            ->matching($term, $this->categoryCodes($term, $categories))
+            ->orderByDesc('record_date')
+            ->paginate(self::RECORDS_PER_PAGE)
+            // The term, and nothing else. withQueryString() would carry
+            // ?fragment=1 into every page link, and following one of those from
+            // the swapped-in markup would land the bare partial in the browser
+            // as if it were a page.
+            ->appends(['q' => $term]);
+    }
+
+    /**
+     * SOP codes belonging to a role whose name matches the term, so that typing
+     * "Finance" reaches the records under every SOP that role was granted.
+     *
+     * Empty for everyone but an Admin: $categories is null unless they built it,
+     * which is the same gate the Kategori column hangs on.
+     *
+     * @return array<int, string>
+     */
+    private function categoryCodes(string $term, ?Collection $categories): array
+    {
+        if ($categories === null) {
+            return [];
+        }
+
+        $needle = Str::lower($term);
+
+        return $categories
+            ->filter(fn (array $roles) => collect($roles)->contains(
+                fn (string $role) => str_contains(Str::lower($role), $needle)
+            ))
+            ->keys()
+            ->all();
+    }
+
+    /**
+     * Which roles each SOP code is granted to, for the Kategori column — null
+     * for everyone but an Admin, who is the only one who sees that column.
+     *
+     * Keyed on the code, not the SOP id, because that is what a grant is keyed
+     * on: one entry covers every revision of the document.
+     *
+     * Full-access roles are left out. They reach every code without a grant, so
+     * naming them on all 25 rows would say nothing about any of them, and the
+     * role editor already treats them as outside this matrix.
+     *
+     * @return Collection<string, array<int, string>>|null
+     */
+    private function categories(): ?Collection
+    {
+        if (! Gate::allows('administer')) {
+            return null;
+        }
+
+        return RoleSopAccess::with('role')
+            ->get()
+            ->groupBy('sop_code')
+            ->map(fn ($grants) => $grants
+                ->pluck('role.name')
+                ->filter()
+                ->unique()
+                ->sort()
+                ->values()
+                ->all());
     }
 
     public function create(): View

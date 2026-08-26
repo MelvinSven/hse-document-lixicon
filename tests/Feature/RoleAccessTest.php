@@ -312,7 +312,9 @@ class RoleAccessTest extends TestCase
     {
         $this->formUnder($this->finance, 'F-ABMS-01.01');
 
-        foreach ([[$this->financeUser, 4], [$this->admin, 5]] as [$user, $expected]) {
+        // Four for a department, six for the Admin: Aksi and Kategori are
+        // each an extra column, and only the Admin gets both.
+        foreach ([[$this->financeUser, 4], [$this->admin, 6]] as [$user, $expected]) {
             $html = $this->actingAs($user)->get(route('sops.index'))->getContent();
 
             $table = strstr($html, '<th class="px-3 py-2">Kode SOP</th>');

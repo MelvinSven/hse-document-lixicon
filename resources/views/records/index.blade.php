@@ -8,8 +8,8 @@
 
 <div x-data="uploader({
         urlTemplate: @js(route('records.store', ['form' => '__FORM__'])),
+        formUrlTemplate: @js(route('forms.show', ['form' => '__FORM__'])),
         csrf: @js(csrf_token()),
-        revision: '',
         today: @js(now()->toDateString()),
         sops: @js($sops),
         preselect: @js($preselect)
@@ -74,11 +74,6 @@
                         <label class="block text-xs font-medium text-ink-600">Tanggal rekaman</label>
                         <input type="date" x-model="item.date" :max="today" :disabled="item.status === 'done'"
                                class="tnum mt-1 w-full rounded border border-ink-200 px-2 py-1.5 text-sm disabled:bg-ink-100 disabled:text-ink-400">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-ink-600">Revisi</label>
-                        <input type="text" x-model="item.revision" :disabled="item.status === 'done'"
-                               class="mt-1 w-full rounded border border-ink-200 px-2 py-1.5 text-sm disabled:bg-ink-100 disabled:text-ink-400">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-ink-600">Proyek</label>

@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\FormTemplateController;
 use App\Http\Controllers\RecordController;
@@ -18,6 +19,10 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+
+    // The summary screen. Not the landing page — SPEC.md Q25 keeps that on the
+    // master list, and this only reports on it.
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     // The master list. Landing screen, per SPEC.md Q25.
     Route::get('/', [SopController::class, 'index'])->name('sops.index');
@@ -49,7 +54,12 @@ Route::middleware('auth')->group(function () {
     Route::delete('/records/{record}', [RecordController::class, 'destroy'])->name('records.destroy');
 
     Route::get('/search', SearchController::class)->name('search');
-    Route::get('/activity', ActivityLogController::class)->name('activity');
+
+    // The activity log. Admin only, gated in the controller rather than on the
+    // route, as it was when this was a single invokable action.
+    Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity');
+    Route::delete('/activity/{log}', [ActivityLogController::class, 'destroy'])->name('activity.destroy');
+    Route::delete('/activity', [ActivityLogController::class, 'destroyMany'])->name('activity.destroyMany');
 
     // Accounts and the SOP grant matrix. Admin only — the gate is defined in
     // AppServiceProvider, and every controller here assumes it has held.

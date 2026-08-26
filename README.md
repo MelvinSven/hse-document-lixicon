@@ -93,7 +93,8 @@ on disk. Uploads are faked with `Storage::fake('local')`.
 | `TemplateFinderTest` | The master-list finder: rows, blanks, download links, and the scoping behind them |
 | `RoleAccessTest` | Scoping, 403s on direct URLs, upload gate, search leaks, code-namespace guard |
 | `AdminManagementTest` | Account CRUD, last-admin guards, grant matrix add/remove |
-| `ActivityLogTest` | What is logged, what is deliberately not, ordering, pagination |
+| `ActivityLogTest` | What is logged, what is deliberately not, ordering, pagination, admin-only pruning one row at a time or in bulk |
+| `DashboardTest` | Scoped totals and recent uploads, the admin-only activity panel, the help card's move |
 
 Every named route but Laravel's two internal `storage.local` ones is exercised.
 
@@ -123,7 +124,7 @@ MySQL-only `performance_schema` table. The connection itself is fine.
 
 ```
 app/Models/            Sop, Form, Record, FormTemplate, ActivityLog, Role
-app/Http/Controllers/  one per resource, plus Search and ActivityLog
+app/Http/Controllers/  one per resource, plus Dashboard, Search and ActivityLog
 app/Http/Controllers/Admin/  user accounts and the role grant matrix
 app/Policies/          SOP access, one policy per resource
 database/seeders/      RoleSeeder (roles and grants), UserSeeder (accounts),

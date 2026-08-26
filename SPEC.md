@@ -165,25 +165,115 @@ form could collide with the sister row an SOP holds on purpose when two revision
 are in force at once. Reissuing a blank versions the blank; moving the register
 entry stays a manual edit on the form.
 
-### Finding a blank template
-The master list carries a finder above the SOP table: typing a form code, a form
-name, an SOP name or a template's filename narrows a list of every form the role
-can reach, each with its blank offered for download. It exists so a blank can be
-reached without drilling SOP → form first, which was the only route before
-2026-08-21.
-
-Filtering runs in the browser over rows already on the page — 25 SOPs and ~72
-forms make the whole set cheaper to send than the round trip it saves. The rows
-are scoped server side by the same `visibleTo()` result that draws the SOP table,
-because an unmatched row is still a row in the page source.
-
 ### Search
-Over metadata: record title, record date, SOP name/code, form name/code.
-This is the header search, and it returns **records** only — the finder above is a
-separate thing and does not change it.
-Scans carry no text layer, so PDF contents are not searchable. OCR was considered and
-rejected — handwritten Indonesian entries return unreliable results for real cost.
-It remains addable later over the existing archive.
+One box, on the master list above the SOP table. The header search bar was
+removed on 2026-08-26 and this took its job over, so there is a single place to
+type a query. It exists so a blank or an upload can be reached without drilling
+SOP → form first, which was the only route before 2026-08-21.
+
+It answers over metadata only. Scans carry no text layer, so PDF contents are not
+searchable. OCR was considered and rejected — handwritten Indonesian entries
+return unreliable results for real cost. It remains addable later over the
+existing archive.
+
+Two halves behind the one box, because the two sides scale differently:
+
+| Half | Matched on | How |
+|---|---|---|
+| Forms and blanks | Form code/name, SOP code/name, blank template's filename, **kategori** | Filters in the browser as you type |
+| Uploads (records) | Record title, uploaded filename, record date, revision, form code/name, SOP code/name, **kategori** | Refetched as you type, debounced, 25 per page |
+
+Filtering the form rows runs in the browser over rows already on the page — 25
+SOPs and ~72 forms make the whole set cheaper to send than the round trip it
+saves. The rows are scoped server side by the same `visibleTo()` result that draws
+the SOP table, because an unmatched row is still a row in the page source. Records
+cannot work that way at 30,000 files (§5), so they are queried on the server.
+
+**Enter stopped being required on 2026-08-26.** Both halves now answer as you
+type: the form rows filter locally on every keystroke as before, and the uploads
+half is refetched 300 ms after the last one and swapped into the page.
+
+`SopController::index` answers `?fragment=1` with `sops/_records` and nothing
+else — the same `authorize()`, the same `Record::visibleTo()` and the same
+`categories()` as the full page, so there is no second definition of who may see
+what. The box swaps that markup in; it decides nothing about the contents.
+Everything the term governs — the result count, both empty states, the table and
+the pager — lives inside that partial, or it would go stale on the next
+keystroke.
+
+Three details worth keeping legible:
+
+- **The page still renders the answer server side** for the term it arrived
+  with, so the first result needs no JavaScript and the box fetches nothing on
+  load.
+- **The box is still a real GET form.** Alpine intercepts the submit and flushes
+  the debounce instead, so Enter still works and is merely no longer required;
+  with no JavaScript at all it reloads the master list with `?q=` exactly as it
+  did before.
+- **Page links carry the term and nothing else** (`->appends(['q' => $term])`,
+  not `withQueryString()`). Were `fragment=1` to survive into them, following one
+  from the swapped-in markup would land the bare partial in the browser as if it
+  were a page.
+
+The address bar follows the term with `replaceState`, so a reload or a shared
+link answers what is on screen without a history entry per keystroke.
+
+**Kategori is Admin-only**, on both halves: it is a role name from the grant
+matrix, and it never reaches a non-admin's page source. Typing one reaches every
+SOP that role was granted, and the uploads filed under them.
+
+`/search` still answers the record half on its own, from a bookmark or a pasted
+URL, and runs the same `Record::matching()` the master list does. Nothing links
+to it.
+
+### Dashboard (added 2026-08-26)
+
+A summary screen at `/dashboard`, first in the navigation bar and reachable by
+every signed-in account. **Q25 is unchanged** — `/` is still the master list. The
+dashboard reports on the archive; it is not the way into it, and making it the
+landing page would be a reversal, not a tweak.
+
+What it shows:
+
+| Panel | Contents |
+|---|---|
+| Four stat tiles | Total SOP, total formulir, total rekaman terarsip (with bytes stored), rekaman bulan ini |
+| Unggahan terbaru | The six newest records — title, SOP, uploader, upload time |
+| Aktivitas terbaru | The eight newest log entries, with a link to `/activity` |
+| Butuh bantuan? | Moved off the master list, see below |
+
+**Every figure is drawn through the same `visibleTo()` scopes the listings use.**
+A count is a disclosure like any other: an archive-wide total on Purchasing's
+screen would report how much HSE has filed. `Form::scopeVisibleTo` was added for
+this, mirroring the two that already existed on `Sop` and `Record`.
+
+**The activity panel hangs on `administer`, not on full access.** The log's
+subjects are polymorphic and cannot be scoped per role — the same reason
+`ActivityLogController` is admin-only (§4 Roles). HRD reaches every document
+without reaching this panel, and the controller hands the view `null` rather than
+an empty collection so "nothing has happened yet" stays distinguishable from
+"this panel is not yours".
+
+Two figures are deliberately keyed on `created_at`, not `record_date`: *rekaman
+bulan ini* and the ordering of *unggahan terbaru*. `record_date` is when the paper
+was signed and may be years old (§3); throughput is what a document controller is
+reading here.
+
+No chart. The archive's own shape — four counts and two recency lists — is
+answered by tiles and tables; a trend line over 200–500 uploads a month would
+decorate rather than inform.
+
+A blank-template completeness meter and a quick-action link list were built
+alongside these and removed the same day at the user's request. Nothing else
+depended on them; `Form::scopeVisibleTo` stays, since the *total formulir* tile
+uses it.
+
+### The help card
+
+"Butuh bantuan? hubungi tim IT Support jika mengalami kendala" moved from the
+foot of the master list to the foot of the dashboard on 2026-08-26. It belongs on
+the screen somebody opens when something is wrong, not under the register they
+came to read.
 
 ## 5. Scale
 
@@ -251,6 +341,35 @@ and HRD and `admin` hold it across the whole archive, so nine accounts in total
 can destroy a record without leaving a trace. The user was
 shown this and chose full CRUD per role regardless (§11). The mitigation, if one is
 ever wanted, is unchanged: a delete-log row costs one migration.
+
+**Widened again 2026-08-26 — the log itself is now prunable.** `/activity` grew a
+delete action per row, then tick boxes and a select-all, at the user's request
+and after the exposure was put to them each time. `admin` is the only account
+that can use either: the gate is `administer`, the same one that opens the page,
+so a full-access role such as HRD neither reads nor prunes it.
+
+The select-all covers **the current page only** — 50 rows — and the toolbar says
+so, because a box that silently selected entries the reader has not looked at is
+a trapdoor rather than a checkbox. That still makes emptying a 50-row page a
+two-click action behind one `confirm()`. Nothing stages, undoes or rate-limits
+it. If that is ever judged too sharp, the cheap guards are a typed confirmation
+for selections above some size, or a soft delete on `activity_logs` — one
+migration, and the rows come back.
+
+This changes the *kind* of exposure, not just its size. Until now the log was the
+one place a destroyed record left a mark — the upload that filed it was still
+recorded even after the file was gone, so an auditor could at least see that
+something had existed. An admin can now remove that row too, and the deletion of
+an entry is itself unlogged (deliberately: every deletion in this system is
+silent, and a row saying a row was removed would be the next one pruned).
+
+The practical reading: **the activity log is a convenience record, not evidence.**
+It cannot answer "has anything been removed from this archive?" and it can no
+longer be relied on to answer "what was here before?" either. If ISO 9001 is
+confirmed as the governing standard (§7.1) and an auditor wants a tamper-evident
+trail, this is the decision to revisit first. Reversing it is small — drop the
+route, the action and the controller method — but the entries already deleted do
+not come back.
 
 ## 9. Deliberately excluded
 

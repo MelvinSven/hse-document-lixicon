@@ -2,11 +2,11 @@
 
 @section('title', 'Pencarian')
 @section('heading', 'Pencarian')
-@section('subheading', $term !== '' ? $results->total().' hasil untuk "'.$term.'"' : 'Mencari judul rekaman, nama formulir, nama SOP, dan kode.')
+@section('subheading', $term !== '' ? $results->total().' hasil untuk "'.$term.'"' : 'Mencari judul rekaman, nama berkas, nama formulir, nama SOP, dan kode.')
 
 @section('content')
     @if ($term === '')
-        @include('partials.empty', ['message' => 'Ketik kata kunci di kolom pencarian di atas. PDF hasil pindai tidak memiliki lapisan teks, jadi pencarian mencakup detail rekaman, bukan isi berkasnya.'])
+        @include('partials.empty', ['message' => 'Halaman ini hanya menjawab lewat URL — gunakan kotak pencarian di Master List. PDF hasil pindai tidak memiliki lapisan teks, jadi pencarian mencakup detail rekaman, bukan isi berkasnya.'])
     @elseif ($results->isEmpty())
         @include('partials.empty', ['message' => 'Tidak ada yang cocok dengan kata kunci itu.'])
     @else
@@ -18,7 +18,7 @@
                         <th class="px-3 py-2">Judul</th>
                         <th class="px-3 py-2">Formulir</th>
                         <th class="px-3 py-2">SOP</th>
-                        <th class="px-3 py-2">Aksi</span></th>
+                        <th class="px-3 py-2">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -38,7 +38,7 @@
                                 <span class="block font-mono text-xs text-ink-400">{{ $record->form->sop->codeWithRevision() }}</span>
                             </td>
                             <td class="px-3 py-2 whitespace-nowrap">
-                                <div class="flex items-center justify-end gap-1">
+                                <div class="flex items-center gap-1">
                                     @include('partials.action-download', [
                                         'url' => route('records.download', $record),
                                         'label' => 'Unduh '.$record->title,
