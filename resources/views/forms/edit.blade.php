@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Form')
-@section('heading', 'Edit Form')
-@section('subheading', $form->form_code)
+@section('title', 'Ubah Formulir')
+@section('heading', 'Ubah Formulir')
+@section('subheading', $form->codeWithRevision())
 
 @section('breadcrumbs')
     @include('partials.breadcrumbs', ['items' => [
         ['label' => 'Master List', 'url' => route('sops.index')],
-        ['label' => $form->sop->sop_code, 'url' => route('sops.show', $form->sop)],
-        ['label' => $form->form_code, 'url' => route('forms.show', $form)],
-        ['label' => 'Edit'],
+        ['label' => $form->sop->codeWithRevision(), 'url' => route('sops.show', $form->sop)],
+        ['label' => $form->codeWithRevision(), 'url' => route('forms.show', $form)],
+        ['label' => 'Ubah'],
     ]])
 @endsection
 
@@ -20,16 +20,16 @@
         @include('forms._fields', ['form' => $form])
 
         <div class="flex gap-2 pt-2">
-            <button type="submit" class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Save changes</button>
-            <a href="{{ route('forms.show', $form) }}" class="rounded-md border border-ink-200 px-4 py-2 text-sm text-ink-800 transition hover:bg-ink-50">Cancel</a>
+            <button type="submit" class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Simpan perubahan</button>
+            <a href="{{ route('forms.show', $form) }}" class="rounded-md border border-ink-200 px-4 py-2 text-sm text-ink-800 transition hover:bg-ink-50">Batal</a>
         </div>
     </form>
 
     <form action="{{ route('forms.destroy', $form) }}" method="POST" class="mt-6 max-w-2xl"
-          onsubmit="return confirm('Delete this form permanently?');">
+          onsubmit="return confirm('Hapus formulir ini secara permanen?');">
         @csrf
         @method('DELETE')
-        <button type="submit" class="text-sm text-red-700 hover:underline">Delete this form</button>
-        <p class="mt-1 text-xs text-ink-600">Only possible while the form holds no records.</p>
+        <button type="submit" class="text-sm text-red-700 hover:underline">Hapus formulir ini</button>
+        <p class="mt-1 text-xs text-ink-600">Hanya bisa dilakukan selama formulir tidak memiliki rekaman.</p>
     </form>
 @endsection

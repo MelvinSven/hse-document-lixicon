@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FormController;
+use App\Http\Controllers\FormTemplateController;
 use App\Http\Controllers\RecordController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SopController;
@@ -16,6 +20,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
+    // The summary screen. Not the landing page — SPEC.md Q25 keeps that on the
+    // master list, and this only reports on it.
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
     // The master list. Landing screen, per SPEC.md Q25.
     Route::get('/', [SopController::class, 'index'])->name('sops.index');
     Route::resource('sops', SopController::class)->except(['index']);
@@ -28,6 +36,15 @@ Route::middleware('auth')->group(function () {
     Route::put('/forms/{form}', [FormController::class, 'update'])->name('forms.update');
     Route::delete('/forms/{form}', [FormController::class, 'destroy'])->name('forms.destroy');
 
+    // Blank templates: the printable Word or Excel document behind a form.
+    Route::post('/forms/{form}/templates', [FormTemplateController::class, 'store'])->name('templates.store');
+    Route::get('/templates/{template}/download', [FormTemplateController::class, 'download'])->name('templates.download');
+    Route::delete('/templates/{template}', [FormTemplateController::class, 'destroy'])->name('templates.destroy');
+
+    // The upload panel. Scans are filed from here; they are listed on the form
+    // they belong to, not here.
+    Route::get('/uploads', [RecordController::class, 'index'])->name('records.index');
+
     // Uploads post one file at a time from the bulk upload panel.
     Route::post('/forms/{form}/records', [RecordController::class, 'store'])->name('records.store');
     Route::get('/records/{record}/view', [RecordController::class, 'view'])->name('records.view');
@@ -37,5 +54,19 @@ Route::middleware('auth')->group(function () {
     Route::delete('/records/{record}', [RecordController::class, 'destroy'])->name('records.destroy');
 
     Route::get('/search', SearchController::class)->name('search');
-    Route::get('/activity', ActivityLogController::class)->name('activity');
+
+    // The activity log. Admin only, gated in the controller rather than on the
+    // route, as it was when this was a single invokable action.
+    Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity');
+    Route::delete('/activity/{log}', [ActivityLogController::class, 'destroy'])->name('activity.destroy');
+    Route::delete('/activity', [ActivityLogController::class, 'destroyMany'])->name('activity.destroyMany');
+
+    // Accounts and the SOP grant matrix. Admin only — the gate is defined in
+    // AppServiceProvider, and every controller here assumes it has held.
+    Route::middleware('can:administer')->prefix('admin')->name('admin.')->group(function () {
+        Route::resource('users', UserController::class)->except(['show']);
+        Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
+        Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+    });
 });

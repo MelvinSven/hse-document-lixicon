@@ -7,141 +7,149 @@
 @section('breadcrumbs')
     @include('partials.breadcrumbs', ['items' => [
         ['label' => 'Master List', 'url' => route('sops.index')],
-        ['label' => $form->sop->sop_code, 'url' => route('sops.show', $form->sop)],
-        ['label' => $form->form_code],
+        ['label' => $form->sop->codeWithRevision(), 'url' => route('sops.show', $form->sop)],
+        ['label' => $form->codeWithRevision()],
     ]])
 @endsection
 
 @section('actions')
-    <a href="{{ route('forms.edit', $form) }}" class="rounded-md border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 transition hover:bg-ink-50">Edit Form</a>
+    {{-- Scanned records are filed from the Uploads page, which asks which form
+         they belong to — so the link answers that question on the way over and
+         both pickers arrive filled in. This page shows what has been filed. --}}
+    <a href="{{ route('forms.edit', $form) }}" class="rounded-md border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 transition hover:bg-ink-50">Ubah Formulir</a>
 @endsection
 
 @section('content')
 
-<div x-data="uploader({
-        url: @js(route('records.store', $form)),
-        csrf: @js(csrf_token()),
-        revision: @js($form->current_revision),
-        today: @js(now()->toDateString())
-     })"
-     x-on:dragover.prevent="dragging = true"
-     x-on:dragleave.prevent="dragging = false"
-     x-on:drop.prevent="dragging = false; add($event.dataTransfer.files)"
-     class="mb-8 rounded-lg border border-ink-200 bg-white p-5 transition"
-     :class="dragging ? 'border-accent ring-2 ring-accent/20' : ''">
-
+{{-- The whole card is a drop target for a new blank: the button inside handles
+     its own drop and stops the event, so a file only ever lands in one of them. --}}
+<div class="mb-8 rounded-lg border bg-white p-5 transition"
+     x-data="templateDrop()"
+     x-on:dragover.prevent="over = true"
+     x-on:dragleave.prevent="dragLeave($event)"
+     x-on:drop.prevent="drop($event)"
+     :class="over ? 'border-accent ring-2 ring-accent/20' : 'border-ink-200'">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h2 class="text-sm font-semibold text-ink-900">Upload scanned records</h2>
-            <p class="mt-0.5 text-xs text-ink-600">Drag PDFs here, or choose files. Each uploads separately — 20 MB maximum per file.</p>
+            <h2 class="text-sm font-semibold text-ink-900">Formulir kosong</h2>
+            <p class="mt-0.5 text-xs text-ink-600">Dokumen Word atau Excel yang dicetak dan diisi staf. Setiap unggahan disimpan, sehingga rekaman lama tetap bisa dibaca bersama formulir kosong asalnya.</p>
+            <p class="mt-1 text-xs text-ink-400">
+                Unggahan berikutnya dicatat sebagai <span class="font-mono text-ink-600">{{ $form->nextTemplateRevision() }}</span> — revisi naik otomatis setiap kali formulir kosong diunggah ulang.
+            </p>
+            <p class="mt-1 text-xs text-ink-400" x-show="!error">Seret berkas ke kartu ini untuk mengunggah.</p>
+            <p x-cloak x-show="error" x-text="error" class="mt-1 text-xs text-red-700"></p>
         </div>
-        <label class="cursor-pointer rounded-md border border-ink-200 px-3 py-2 text-sm text-ink-800 transition hover:bg-ink-50">
-            Choose files
-            <input type="file" accept="application/pdf" multiple class="sr-only"
-                   x-on:change="add($event.target.files); $event.target.value = ''">
-        </label>
+        @include('partials.action-upload-template', [
+            'action' => route('templates.store', $form),
+            'label' => 'Unggah formulir kosong untuk '.$form->codeWithRevision().' (Word atau Excel)',
+        ])
     </div>
 
-    <template x-if="files.length">
-        <div class="mt-5 space-y-3">
-            <template x-for="(item, i) in files" :key="item.key">
-                <div class="grid gap-3 rounded-md border border-ink-100 bg-ink-50 p-3 sm:grid-cols-[1fr_10rem_8rem_auto] sm:items-end">
-                    <div>
-                        <label class="block text-xs font-medium text-ink-600">Title</label>
-                        <input type="text" x-model="item.title" :disabled="item.status === 'done'"
-                               class="mt-1 w-full rounded border border-ink-200 px-2 py-1.5 text-sm disabled:bg-ink-100 disabled:text-ink-400">
-                        <p class="mt-1 truncate text-xs text-ink-400" x-text="item.name"></p>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-ink-600">Record date</label>
-                        <input type="date" x-model="item.date" :max="today" :disabled="item.status === 'done'"
-                               class="tnum mt-1 w-full rounded border border-ink-200 px-2 py-1.5 text-sm disabled:bg-ink-100 disabled:text-ink-400">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-ink-600">Revision</label>
-                        <input type="text" x-model="item.revision" :disabled="item.status === 'done'"
-                               class="mt-1 w-full rounded border border-ink-200 px-2 py-1.5 text-sm disabled:bg-ink-100 disabled:text-ink-400">
-                    </div>
-                    <div class="flex items-center gap-2 pb-1.5">
-                        <span class="text-xs font-medium"
-                              :class="{
-                                  'text-ink-400': item.status === 'ready',
-                                  'text-accent': item.status === 'uploading',
-                                  'text-emerald-700': item.status === 'done',
-                                  'text-red-700': item.status === 'error'
-                              }"
-                              x-text="statusLabel(item)"></span>
-                        <button type="button" x-show="item.status !== 'uploading'" x-on:click="remove(i)"
-                                class="text-xs text-ink-400 transition hover:text-red-700">Remove</button>
-                    </div>
-                    <p x-show="item.message" x-text="item.message" class="text-xs sm:col-span-4"
-                       :class="item.status === 'error' ? 'text-red-700' : 'text-amber-700'"></p>
-                </div>
-            </template>
-
-            <div class="flex items-center gap-3 pt-1">
-                <button type="button" x-on:click="upload()" :disabled="busy || pending === 0"
-                        class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50">
-                    <span x-text="busy ? 'Uploading…' : 'Upload ' + pending + ' file' + (pending === 1 ? '' : 's')"></span>
-                </button>
-                <button type="button" x-show="!busy" x-on:click="files = []" class="text-sm text-ink-600 hover:underline">Clear</button>
-            </div>
-        </div>
-    </template>
+    @if ($form->templates->isEmpty())
+        <p class="mt-4 text-sm text-ink-600">Belum ada formulir kosong yang diunggah.</p>
+    @else
+        <table class="sheet mt-4 min-w-full text-sm">
+            <thead class="text-left text-xs font-semibold uppercase tracking-wide">
+                <tr>
+                    <th class="px-3 py-2">Berkas</th>
+                    <th class="px-3 py-2">Jenis</th>
+                    <th class="px-3 py-2">Revisi</th>
+                    <th class="px-3 py-2 text-right">Ukuran</th>
+                    <th class="px-3 py-2">Diunggah</th>
+                    <th class="px-3 py-2">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($form->templates as $template)
+                    <tr class="transition">
+                        <td class="px-3 py-2">
+                            {{ $template->original_filename }}
+                            @if ($loop->first)
+                                <span class="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800">Terkini</span>
+                            @endif
+                        </td>
+                        <td class="px-3 py-2 text-ink-600">{{ $template->kind() }}</td>
+                        <td class="px-3 py-2 text-ink-600">{{ $template->revision }}</td>
+                        <td class="tnum px-3 py-2 text-right whitespace-nowrap text-ink-600">{{ $template->humanFileSize() }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap text-xs text-ink-600">
+                            {{ $template->created_at->translatedFormat('d M Y') }}
+                            <span class="text-ink-400">· {{ $template->uploader?->name ?? 'tidak diketahui' }}</span>
+                        </td>
+                        <td class="px-3 py-2 whitespace-nowrap">
+                            <div class="flex items-center gap-1">
+                                @include('partials.action-download', [
+                                    'url' => route('templates.download', $template),
+                                    'label' => 'Unduh '.$template->original_filename,
+                                ])
+                                @include('partials.action-delete', [
+                                    'action' => route('templates.destroy', $template),
+                                    'confirm' => $loop->first && $form->templates->count() > 1
+                                        ? 'Hapus formulir kosong ini secara permanen? Versi sebelumnya akan menjadi yang terkini.'
+                                        : 'Hapus formulir kosong ini secara permanen? Berkas dimusnahkan dan tidak ada catatan yang disimpan.',
+                                    'label' => 'Hapus '.$template->original_filename,
+                                ])
+                            </div>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 </div>
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-sm font-semibold text-ink-900">{{ $records->total() }} {{ Str::plural('record', $records->total()) }}</h2>
+    <h2 class="text-sm font-semibold text-ink-900">{{ $records->total() }} rekaman</h2>
     <form method="GET" class="flex gap-2">
-        <input type="search" name="q" value="{{ request('q') }}" placeholder="Filter by title…"
+        <a href="{{ route('records.index', ['form' => $form->id]) }}" class="rounded-md border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 transition hover:bg-ink-50">Unggah Dokumen</a>
+        <input type="search" name="q" value="{{ request('q') }}" placeholder="Saring berdasarkan judul…"
                class="rounded-md border border-ink-200 px-3 py-1.5 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
-        <button type="submit" class="rounded-md border border-ink-200 bg-white px-3 py-1.5 text-sm text-ink-800 transition hover:bg-ink-50">Filter</button>
+        <button type="submit" class="rounded-md border border-ink-200 bg-white px-3 py-1.5 text-sm text-ink-800 transition hover:bg-ink-50">Saring</button>
     </form>
 </div>
 
 @if ($records->isEmpty())
-    @include('partials.empty', ['message' => request('q') ? 'No records match that filter.' : 'No records filed against this form yet.'])
+    @include('partials.empty', ['message' => request('q') ? 'Tidak ada rekaman yang cocok dengan saringan itu.' : 'Belum ada rekaman yang diarsipkan untuk formulir ini.'])
 @else
     <div class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
         <table class="sheet min-w-full text-sm">
             <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                 <tr>
-                    <th class="px-3 py-2">Record Date</th>
-                    <th class="px-3 py-2">Title</th>
-                    <th class="px-3 py-2">Revision</th>
-                    <th class="px-3 py-2 text-right">Size</th>
-                    <th class="px-3 py-2">Uploaded</th>
-                    <th class="px-3 py-2"><span class="sr-only">Actions</span></th>
+                    <th class="px-3 py-2">Tanggal Rekaman</th>
+                    <th class="px-3 py-2">Judul</th>
+                    <th class="px-3 py-2">Proyek</th>
+                    <th class="px-3 py-2 text-right">Ukuran</th>
+                    <th class="px-3 py-2">Diunggah</th>
+                    <th class="px-3 py-2">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($records as $record)
                     <tr class="transition">
-                        <td class="tnum px-3 py-2 whitespace-nowrap text-ink-800">{{ $record->record_date->format('d M Y') }}</td>
+                        <td class="tnum px-3 py-2 whitespace-nowrap text-ink-800">{{ $record->record_date->translatedFormat('d M Y') }}</td>
                         <td class="px-3 py-2">
                             <a href="{{ route('records.view', $record) }}" target="_blank" rel="noopener"
                                class="font-medium hover:text-accent hover:underline">{{ $record->title }}</a>
                         </td>
-                        <td class="px-3 py-2 text-ink-600">{{ $record->template_revision ?? '—' }}</td>
+                        <td class="px-3 py-2 text-ink-600">{{ $record->proyek ?? '—' }}</td>
                         <td class="tnum px-3 py-2 text-right whitespace-nowrap text-ink-600">{{ $record->humanFileSize() }}</td>
                         <td class="px-3 py-2 whitespace-nowrap text-xs text-ink-600">
-                            {{ $record->created_at->format('d M Y') }}
-                            <span class="text-ink-400">· {{ $record->uploader?->name ?? 'unknown' }}</span>
+                            {{ $record->created_at->translatedFormat('d M Y') }}
+                            <span class="text-ink-400">· {{ $record->uploader?->name ?? 'tidak diketahui' }}</span>
                         </td>
                         <td class="px-3 py-2 whitespace-nowrap">
-                            <div class="flex items-center justify-end gap-1">
+                            <div class="flex items-center gap-1">
                                 @include('partials.action-download', [
                                     'url' => route('records.download', $record),
-                                    'label' => 'Download '.$record->title,
+                                    'label' => 'Unduh '.$record->title,
                                 ])
                                 @include('partials.action-edit', [
                                     'url' => route('records.edit', $record),
-                                    'label' => 'Edit '.$record->title,
+                                    'label' => 'Ubah '.$record->title,
                                 ])
                                 @include('partials.action-delete', [
                                     'action' => route('records.destroy', $record),
-                                    'confirm' => 'Delete this record permanently? The PDF is destroyed and nothing is logged.',
-                                    'label' => 'Delete '.$record->title,
+                                    'confirm' => 'Hapus rekaman ini secara permanen? Berkas PDF dimusnahkan dan tidak ada catatan yang disimpan.',
+                                    'label' => 'Hapus '.$record->title,
                                 ])
                             </div>
                         </td>
