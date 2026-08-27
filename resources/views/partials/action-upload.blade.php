@@ -1,12 +1,20 @@
-{{-- Labelled template upload for a table row. Expects: $action, $label.
-     A label wrapping a hidden file input: choosing a file submits immediately,
-     so uploading a blank takes one click and one file dialog.
+{{-- Labelled upload action for a table row or a card header.
+     Expects: $action, $label, $name, $accept, $component.
 
-     The button is also its own drop target. Dropping a Word or Excel file on it
+     $name is the file field the controller validates ("template" for a blank,
+     "document" for an SOP document); $accept filters the file dialog; and
+     $component is the Alpine data that handles a drop on this button — one per
+     accepted set, so the refusal message names the right types and the drop
+     fills the right input when two upload forms share a page.
+
+     A label wrapping a hidden file input: choosing a file submits immediately,
+     so filing a document takes one click and one file dialog.
+
+     The button is also its own drop target. Dropping an accepted file on it
      posts the same form, so drag and drop reaches every place this appears —
-     the SOP table included, where there is no room for a panel. --}}
+     the SOP and form tables included, where there is no room for a panel. --}}
 <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="relative inline"
-      x-data="templateDrop()"
+      x-data="{{ $component }}()"
       x-on:dragover.prevent="over = true"
       x-on:dragleave.prevent="dragLeave($event)"
       x-on:drop.prevent.stop="drop($event)">
@@ -16,8 +24,8 @@
            :class="over
                 ? 'border-accent bg-accent text-white'
                 : 'border-ink-200 bg-white text-ink-600 hover:border-accent hover:bg-accent hover:text-white'">
-        <input type="file" name="template" class="sr-only" required
-               accept=".doc,.docx,.xls,.xlsx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        <input type="file" name="{{ $name }}" class="sr-only" required
+               accept="{{ $accept }}"
                onchange="this.form.submit()">
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round"

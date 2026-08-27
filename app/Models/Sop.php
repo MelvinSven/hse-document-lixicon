@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Sop extends Model
 {
@@ -26,6 +27,18 @@ class Sop extends Model
     public function forms(): HasMany
     {
         return $this->hasMany(Form::class);
+    }
+
+    /** Newest first: the history of this SOP's uploaded procedure document. */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(SopDocument::class)->latest('id');
+    }
+
+    /** The document offered for download — the most recent upload. */
+    public function currentDocument(): HasOne
+    {
+        return $this->hasOne(SopDocument::class)->latestOfMany();
     }
 
     public function records(): HasManyThrough

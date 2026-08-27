@@ -2,11 +2,12 @@
 
 @section('title', 'Master List')
 @section('heading', 'Master List')
-@section('subheading', $sops->count().' SOP · '.$sops->sum('records_count').' rekaman terarsip')
+@section('subheading', $sops->count().' SOP · '.$sops->sum('records_count').' arsip dokumen')
 
 @section('actions')
-    {{-- The master list is the controlled document register: only an Admin
-         changes what is on it. Forms below it stay open to their department. --}}
+    {{-- Any department may add to the register (PRs/user-roles.md line 15).
+         Changing a row already on it is full-access only, and that gate is the
+         Aksi column below, not this button. --}}
     @can('create', App\Models\Sop::class)
         <a href="{{ route('sops.create') }}" class="rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Tambah SOP</a>
     @endcan
@@ -22,11 +23,15 @@
              table is the default view, so it should be visible before Alpine
              boots and stay visible if the JS never runs at all. --}}
         {{-- One flag drives the header and the cells together: let them fall out
-             of step and the table renders with mismatched column counts. --}}
-        @php($canWriteSops = auth()->user()->can('create', App\Models\Sop::class))
+             of step and the table renders with mismatched column counts. Read
+             off the first row rather than per row, which is the same answer:
+             SopPolicy::update is a flat false and the Gate::before bypass a
+             flat true, so nobody edits one SOP and not another. Not 'create' —
+             every department may add an SOP, and none may edit one. --}}
+        @php($canEditSops = auth()->user()->can('update', $sops->first()))
         {{-- Second flag, same rule: header and cells read it together. Not
-             $canWriteSops — the Gate::before hands that to every full-access
-             role, and Kategori is the Admin's view of the grant matrix. --}}
+             $canEditSops — that reaches every full-access role, and Kategori is
+             the Admin's view of the grant matrix. --}}
         @php($showKategori = ! is_null($categories))
 
         <div x-data="{}" x-show="! $store.finder.active"
@@ -41,7 +46,8 @@
                             <th class="px-3 py-2">Kategori</th>
                         @endif
                         <th class="px-3 py-2 text-right">Formulir</th>
-                        @if ($canWriteSops)
+                        <th class="px-3 py-2">Dokumen SOP</th>
+                        @if ($canEditSops)
                             <th class="px-3 py-2">Aksi</th>
                         @endif
                     </tr>
@@ -69,7 +75,24 @@
                                 </td>
                             @endif
                             <td class="tnum px-3 py-2 text-right text-ink-600">{{ $sop->forms_count }}</td>
-                            @if ($canWriteSops)
+                            {{-- The procedure itself, one click from the register
+                                 that names it. No @can around it: every row here
+                                 has been through Sop::visibleTo, and
+                                 SopDocumentPolicy::view asks the same question of
+                                 the route behind the link. Filing one is
+                                 Admin/HRD and lives on the SOP's own page — a
+                                 file dialog does not belong on 25 rows. --}}
+                            <td class="px-3 py-2 whitespace-nowrap">
+                                @if ($sop->currentDocument)
+                                    @include('partials.action-download', [
+                                        'url' => route('documents.download', $sop->currentDocument),
+                                        'label' => 'Unduh dokumen SOP '.$sop->codeWithRevision().' ('.$sop->currentDocument->original_filename.')',
+                                    ])
+                                @else
+                                    <span class="text-xs text-ink-400">Tidak ada</span>
+                                @endif
+                            </td>
+                            @if ($canEditSops)
                                 <td class="px-3 py-2">
                                     <div class="flex items-center gap-1">
                                         @include('partials.action-edit', [

@@ -21,32 +21,55 @@
 
 @section('content')
 
-{{-- The whole card is a drop target for a new blank: the button inside handles
-     its own drop and stops the event, so a file only ever lands in one of them. --}}
+@php($canIssueBlanks = auth()->user()->can('create', [App\Models\FormTemplate::class, $form]))
+
+{{-- For a role that may issue a blank, the whole card is a drop target: the
+     button inside handles its own drop and stops the event, so a file only ever
+     lands in one of them.
+
+     For everyone else the handlers come off entirely (2026-08-27). A drop that
+     posts a request the policy will refuse is a trap, not a shortcut. The stub
+     x-data keeps `over` and `error` defined for the bindings below, which are
+     shared markup either way. --}}
 <div class="mb-8 rounded-lg border bg-white p-5 transition"
-     x-data="templateDrop()"
-     x-on:dragover.prevent="over = true"
-     x-on:dragleave.prevent="dragLeave($event)"
-     x-on:drop.prevent="drop($event)"
+     @if ($canIssueBlanks)
+         x-data="templateDrop()"
+         x-on:dragover.prevent="over = true"
+         x-on:dragleave.prevent="dragLeave($event)"
+         x-on:drop.prevent="drop($event)"
+     @else
+         x-data="{ over: false, error: '' }"
+     @endif
      :class="over ? 'border-accent ring-2 ring-accent/20' : 'border-ink-200'">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h2 class="text-sm font-semibold text-ink-900">Formulir kosong</h2>
-            <p class="mt-0.5 text-xs text-ink-600">Dokumen Word atau Excel yang dicetak dan diisi staf. Setiap unggahan disimpan, sehingga rekaman lama tetap bisa dibaca bersama formulir kosong asalnya.</p>
-            <p class="mt-1 text-xs text-ink-400">
-                Unggahan berikutnya dicatat sebagai <span class="font-mono text-ink-600">{{ $form->nextTemplateRevision() }}</span> — revisi naik otomatis setiap kali formulir kosong diunggah ulang.
-            </p>
-            <p class="mt-1 text-xs text-ink-400" x-show="!error">Seret berkas ke kartu ini untuk mengunggah.</p>
+            <h2 class="text-sm font-semibold text-ink-900">Formulir template</h2>
+            <p class="mt-0.5 text-xs text-ink-600">Dokumen Word atau Excel yang dicetak dan diisi staf. Setiap unggahan disimpan, sehingga arsip dokumen lama tetap bisa dibaca bersama formulir template asalnya.</p>
+            {{-- Both lines describe uploading, so both go with the button. --}}
+            @if ($canIssueBlanks)
+                <p class="mt-1 text-xs text-ink-400">
+                    Unggahan berikutnya dicatat sebagai <span class="font-mono text-ink-600">{{ $form->nextTemplateRevision() }}</span> — revisi naik otomatis setiap kali formulir template diunggah ulang.
+                </p>
+                <p class="mt-1 text-xs text-ink-400" x-show="!error">Seret berkas ke kartu ini untuk mengunggah.</p>
+            @endif
             <p x-cloak x-show="error" x-text="error" class="mt-1 text-xs text-red-700"></p>
         </div>
-        @include('partials.action-upload-template', [
-            'action' => route('templates.store', $form),
-            'label' => 'Unggah formulir kosong untuk '.$form->codeWithRevision().' (Word atau Excel)',
-        ])
+        {{-- Blanks are controlled documents: only a full-access role issues
+             one (2026-08-27). Hiding the button is not the rule — the rule is
+             FormTemplatePolicy::create, which templates.store authorizes. --}}
+        @can('create', [App\Models\FormTemplate::class, $form])
+            @include('partials.action-upload', [
+                'action' => route('templates.store', $form),
+                'label' => 'Unggah formulir template untuk '.$form->codeWithRevision().' (Word atau Excel)',
+                'name' => 'template',
+                'accept' => '.doc,.docx,.xls,.xlsx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'component' => 'templateDrop',
+            ])
+        @endcan
     </div>
 
     @if ($form->templates->isEmpty())
-        <p class="mt-4 text-sm text-ink-600">Belum ada formulir kosong yang diunggah.</p>
+        <p class="mt-4 text-sm text-ink-600">Belum ada formulir template yang diunggah.</p>
     @else
         <table class="sheet mt-4 min-w-full text-sm">
             <thead class="text-left text-xs font-semibold uppercase tracking-wide">
@@ -84,8 +107,8 @@
                                 @include('partials.action-delete', [
                                     'action' => route('templates.destroy', $template),
                                     'confirm' => $loop->first && $form->templates->count() > 1
-                                        ? 'Hapus formulir kosong ini secara permanen? Versi sebelumnya akan menjadi yang terkini.'
-                                        : 'Hapus formulir kosong ini secara permanen? Berkas dimusnahkan dan tidak ada catatan yang disimpan.',
+                                        ? 'Hapus formulir template ini secara permanen? Versi sebelumnya akan menjadi yang terkini.'
+                                        : 'Hapus formulir template ini secara permanen? Berkas dimusnahkan dan tidak ada catatan yang disimpan.',
                                     'label' => 'Hapus '.$template->original_filename,
                                 ])
                             </div>
@@ -97,28 +120,35 @@
     @endif
 </div>
 
+{{-- Search on the left with the count it answers, the upload action on the
+     right where every other page keeps its primary action (2026-08-27). The
+     link was inside the search form before, which also meant Enter in the box
+     sat one tab stop away from a link that leaves the page. --}}
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-sm font-semibold text-ink-900">{{ $records->total() }} rekaman</h2>
-    <form method="GET" class="flex gap-2">
-        <a href="{{ route('records.index', ['form' => $form->id]) }}" class="rounded-md border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 transition hover:bg-ink-50">Unggah Dokumen</a>
-        <input type="search" name="q" value="{{ request('q') }}" placeholder="Saring berdasarkan judul…"
-               class="rounded-md border border-ink-200 px-3 py-1.5 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
-        <button type="submit" class="rounded-md border border-ink-200 bg-white px-3 py-1.5 text-sm text-ink-800 transition hover:bg-ink-50">Saring</button>
-    </form>
+    <div class="flex flex-wrap items-center gap-3">
+        <h2 class="text-sm font-semibold text-ink-900">{{ $records->total() }} arsip dokumen</h2>
+        <form method="GET" class="flex gap-2">
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari berdasarkan judul…"
+                   class="rounded-md border border-ink-200 px-3 py-1.5 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+            <button type="submit" class="rounded-md border border-ink-200 bg-white px-3 py-1.5 text-sm text-ink-800 transition hover:bg-ink-50">Cari</button>
+        </form>
+    </div>
+    <a href="{{ route('records.index', ['form' => $form->id]) }}" class="bg-accent rounded-md border border-ink-200 px-3 py-2 text-sm text-white transition hover:bg-accent-dark">Unggah Dokumen</a>
 </div>
 
 @if ($records->isEmpty())
-    @include('partials.empty', ['message' => request('q') ? 'Tidak ada rekaman yang cocok dengan saringan itu.' : 'Belum ada rekaman yang diarsipkan untuk formulir ini.'])
+    @include('partials.empty', ['message' => request('q') ? 'Tidak ada arsip dokumen yang cocok dengan pencarian itu.' : 'Belum ada arsip dokumen yang diarsipkan untuk formulir ini.'])
 @else
     <div class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
         <table class="sheet min-w-full text-sm">
             <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                 <tr>
-                    <th class="px-3 py-2">Tanggal Rekaman</th>
+                    <th class="px-3 py-2">Tanggal Arsip Dokumen</th>
                     <th class="px-3 py-2">Judul</th>
                     <th class="px-3 py-2">Proyek</th>
                     <th class="px-3 py-2 text-right">Ukuran</th>
                     <th class="px-3 py-2">Diunggah</th>
+                    <th class="px-3 py-2">Diunggah Oleh</th>
                     <th class="px-3 py-2">Aksi</th>
                 </tr>
             </thead>
@@ -132,10 +162,8 @@
                         </td>
                         <td class="px-3 py-2 text-ink-600">{{ $record->proyek ?? '—' }}</td>
                         <td class="tnum px-3 py-2 text-right whitespace-nowrap text-ink-600">{{ $record->humanFileSize() }}</td>
-                        <td class="px-3 py-2 whitespace-nowrap text-xs text-ink-600">
-                            {{ $record->created_at->translatedFormat('d M Y') }}
-                            <span class="text-ink-400">· {{ $record->uploader?->name ?? 'tidak diketahui' }}</span>
-                        </td>
+                        <td class="tnum px-3 py-2 whitespace-nowrap text-xs text-ink-600">{{ $record->created_at->translatedFormat('d M Y') }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap text-xs text-ink-600">{{ $record->uploader?->name ?? 'tidak diketahui' }}</td>
                         <td class="px-3 py-2 whitespace-nowrap">
                             <div class="flex items-center gap-1">
                                 @include('partials.action-download', [
@@ -148,7 +176,7 @@
                                 ])
                                 @include('partials.action-delete', [
                                     'action' => route('records.destroy', $record),
-                                    'confirm' => 'Hapus rekaman ini secara permanen? Berkas PDF dimusnahkan dan tidak ada catatan yang disimpan.',
+                                    'confirm' => 'Hapus arsip dokumen ini secara permanen? Berkas PDF dimusnahkan dan tidak ada catatan yang disimpan.',
                                     'label' => 'Hapus '.$record->title,
                                 ])
                             </div>
