@@ -30,6 +30,6 @@
         @csrf
         @method('DELETE')
         <button type="submit" class="text-sm text-red-700 hover:underline">Hapus formulir ini</button>
-        <p class="mt-1 text-xs text-ink-600">Hanya bisa dilakukan selama formulir tidak memiliki rekaman.</p>
+        <p class="mt-1 text-xs text-ink-600">Hanya bisa dilakukan selama formulir tidak memiliki arsip dokumen.</p>
     </form>
 @endsection

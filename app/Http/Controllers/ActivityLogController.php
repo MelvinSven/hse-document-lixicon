@@ -17,15 +17,32 @@ class ActivityLogController extends Controller
      * department reading another department's document names here would be a
      * leak the rest of the application does not permit.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         Gate::authorize('administer');
 
-        $entries = ActivityLog::with('user')
-            ->latest()
-            ->paginate(50);
+        // One day, picked from a calendar (2026-08-27). Validated rather than
+        // trusted: a date input only ever posts Y-m-d, so anything else came
+        // from a hand-edited URL, and silently matching nothing would read as
+        // "nothing happened that day".
+        $request->validate([
+            'tanggal' => ['nullable', 'date_format:Y-m-d'],
+        ], [
+            'tanggal.date_format' => 'Tanggal tidak dikenali.',
+        ]);
 
-        return view('activity', compact('entries'));
+        $date = trim($request->string('tanggal')->toString());
+
+        $entries = ActivityLog::with('user')
+            // whereDate, not a range: created_at is a timestamp and an equality
+            // on it would only ever match the stroke of midnight.
+            ->when($date !== '', fn ($query) => $query->whereDate('created_at', $date))
+            ->latest()
+            ->paginate(50)
+            // The pager has to keep the day it is paging through.
+            ->appends(array_filter(['tanggal' => $date]));
+
+        return view('activity', compact('entries', 'date'));
     }
 
     /**

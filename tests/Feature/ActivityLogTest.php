@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\Form;
 use App\Models\Record;
 use App\Models\Sop;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -408,6 +409,90 @@ class ActivityLogTest extends TestCase
             ->from($page2)
             ->delete(route('activity.destroy', $entry))
             ->assertRedirect($page2);
+    }
+
+    /**
+     * The calendar picker, added 2026-08-27. whereDate rather than an equality:
+     * created_at is a timestamp, and an equality on a day would only ever match
+     * the stroke of midnight.
+     */
+    public function test_the_log_can_be_filtered_to_one_day(): void
+    {
+        $this->entry('Kemarin', now()->subDay());
+        $this->entry('Hari ini');
+
+        $this->actingAs($this->admin())
+            ->get(route('activity', ['tanggal' => now()->toDateString()]))
+            ->assertOk()
+            ->assertSee('Hari ini')
+            ->assertDontSee('Kemarin');
+    }
+
+    public function test_a_day_with_no_activity_says_so_and_keeps_the_picker(): void
+    {
+        $this->entry('Hari ini');
+
+        $this->actingAs($this->admin())
+            ->get(route('activity', ['tanggal' => now()->subMonth()->toDateString()]))
+            ->assertOk()
+            ->assertSee('Tidak ada aktivitas pada tanggal itu.')
+            // The control that got you here has to still be on the page.
+            ->assertSee('name="tanggal"', false);
+    }
+
+    public function test_no_date_lists_the_whole_log(): void
+    {
+        $this->entry('Kemarin', now()->subDay());
+        $this->entry('Hari ini');
+
+        $this->actingAs($this->admin())
+            ->get(route('activity'))
+            ->assertOk()
+            ->assertSee('Kemarin')
+            ->assertSee('Hari ini');
+    }
+
+    /** Only a hand-edited URL produces this; a date input cannot. */
+    public function test_an_unparseable_date_is_refused(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('activity', ['tanggal' => 'kemarin']))
+            ->assertSessionHasErrors('tanggal');
+    }
+
+    /** The pager has to keep the day it is paging through. */
+    public function test_pagination_keeps_the_chosen_day(): void
+    {
+        for ($i = 0; $i < 60; $i++) {
+            $this->entry('Entri '.$i);
+        }
+
+        $this->actingAs($this->admin())
+            ->get(route('activity', ['tanggal' => now()->toDateString()]))
+            ->assertOk()
+            ->assertSee('tanggal='.now()->toDateString(), false);
+    }
+
+    /**
+     * One log row, optionally backdated. created_at is not fillable — it is set
+     * on insert like any timestamp — so a chosen day has to be written after
+     * the row exists.
+     */
+    private function entry(string $description, ?CarbonInterface $at = null): ActivityLog
+    {
+        $entry = ActivityLog::create([
+            'action' => 'upload',
+            'subject_type' => 'Record',
+            'subject_id' => 1,
+            'description' => $description,
+        ]);
+
+        if ($at !== null) {
+            $entry->created_at = $at;
+            $entry->save();
+        }
+
+        return $entry;
     }
 
     public function test_the_log_paginates(): void

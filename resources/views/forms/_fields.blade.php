@@ -21,7 +21,7 @@
                class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
         <p class="mt-1 text-xs text-ink-600">
             Mengisi otomatis revisi yang dicatat pada setiap unggahan baru. Untuk
-            tetap memberlakukan formulir kosong lama bersama yang baru, tambahkan
+            tetap memberlakukan formulir template lama bersama yang baru, tambahkan
             formulir itu lagi dengan kode sama pada revisi berbeda — keduanya tetap
             ada di Master List.
         </p>

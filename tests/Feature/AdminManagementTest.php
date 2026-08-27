@@ -39,6 +39,25 @@ class AdminManagementTest extends TestCase
             ->assertSee('Finance');
     }
 
+    /**
+     * The Nama column came out on 2026-08-27: accounts are departmental, so the
+     * name is the department's and Peran already says which. The field itself
+     * stays — it is what an upload and a log entry are attributed to.
+     */
+    public function test_the_user_list_has_no_name_column(): void
+    {
+        $member = $this->member([], 'finance');
+        $member->update(['name' => 'Nama Yang Tidak Ditampilkan']);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertDontSee('<th class="px-3 py-2">Nama</th>', false)
+            ->assertDontSee('Nama Yang Tidak Ditampilkan')
+            ->assertSee('Nama Pengguna')
+            ->assertSee($member->username);
+    }
+
     public function test_an_account_with_no_role_is_flagged(): void
     {
         User::factory()->create(['role_id' => null, 'name' => 'Orphan']);

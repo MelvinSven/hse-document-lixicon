@@ -16,6 +16,57 @@
     --color-ink-900: oklch(0.21 0.022 250);
     --color-accent: oklch(0.45 0.13 253);
     --color-accent-dark: oklch(0.38 0.13 253);
+
+    /*
+     * Entity hues. One hue means one thing everywhere in the application: blue
+     * is an SOP, violet a form, green a filed upload, amber the activity log,
+     * rose an account, cyan a grant. A tile, a navigation link and a page
+     * heading about the same thing wear the same colour, so the archive can be
+     * read by hue before it is read by word.
+     *
+     * The rule that keeps this from becoming a carnival: these belong to icons
+     * and their chips, and nowhere else. Buttons, links, table headers and the
+     * green/red of a flash message keep --color-accent and their own semantics.
+     * This is a layer over the interface, not a recolouring of it.
+     *
+     * SOP keeps the accent's own hue angle, because the master list is what the
+     * accent already meant.
+     *
+     * One step each. There was a lighter step for glyphs sitting on the dark
+     * navigation bar; the bar went white on 2026-08-26 and every surface these
+     * touch is now light, so the second step had nothing left to colour.
+     *
+     *   600  the chip itself, filled, with a white glyph on it; the same colour
+     *        for a bare glyph on white, where there is no chip; and the tint it
+     *        washes to at 10% behind the navigation link you are on
+     *
+     * The chips are filled rather than tinted. A 1.6-stroke glyph at 18px puts
+     * so little ink on the page that a pale wash behind it reads grey however
+     * saturated the hue is; the colour only carries at this size if it is the
+     * chip. That also keeps the count of coloured things per screen low — six
+     * or eight small squares — which is what lets the hues be loud at all.
+     *
+     * Lightness is tuned per hue rather than held flat across the set, because
+     * sRGB will not give every hue the same chroma at the same lightness: amber
+     * has to sit lighter than the rest to still read as amber, violet darker to
+     * still read as violet. Equal *loudness* is the goal, not equal lightness.
+     *
+     * Dashboard has no hue on purpose — see layouts/app.blade.php. It is the
+     * sum of these, not one of them, so it wears ink and white.
+     */
+    --color-sop-600: oklch(0.50 0.19 253);
+
+    --color-form-600: oklch(0.50 0.22 310);
+
+    --color-record-600: oklch(0.53 0.16 158);
+
+    /* Amber turns to mud low down and to straw high up, and it is the one hue
+       whose 600 has to sit lighter than the rest to still read as amber. */
+    --color-log-600: oklch(0.62 0.15 68);
+
+    --color-people-600: oklch(0.54 0.21 18);
+
+    --color-grant-600: oklch(0.55 0.14 205);
     /* Table furniture. The grid line is deliberately far lighter than any
        border elsewhere: at every cell intersection a mid-grey reads as a
        heavy mesh rather than a ruled sheet. */

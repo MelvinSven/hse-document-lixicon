@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Ubah Rekaman')
-@section('heading', 'Ubah Rekaman')
+@section('title', 'Ubah Arsip Dokumen')
+@section('heading', 'Ubah Arsip Dokumen')
 @section('subheading', $record->original_filename.' · '.$record->humanFileSize())
 
 @section('breadcrumbs')
@@ -9,7 +9,7 @@
         ['label' => 'Master List', 'url' => route('sops.index')],
         ['label' => $record->form->sop->codeWithRevision(), 'url' => route('sops.show', $record->form->sop)],
         ['label' => $record->form->codeWithRevision(), 'url' => route('forms.show', $record->form)],
-        ['label' => 'Ubah rekaman'],
+        ['label' => 'Ubah arsip dokumen'],
     ]])
 @endsection
 
@@ -30,7 +30,7 @@
 
         <div class="grid gap-5 sm:grid-cols-2">
             <div>
-                <label for="record_date" class="block text-sm font-medium text-ink-800">Tanggal rekaman</label>
+                <label for="record_date" class="block text-sm font-medium text-ink-800">Tanggal arsip dokumen</label>
                 <input id="record_date" name="record_date" type="date" required max="{{ now()->toDateString() }}"
                        value="{{ old('record_date', $record->record_date->toDateString()) }}"
                        class="tnum mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
@@ -42,7 +42,7 @@
                 <input id="template_revision" name="template_revision" type="text"
                        value="{{ old('template_revision', $record->template_revision) }}"
                        class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
-                <p class="mt-1 text-xs text-ink-600">Revisi formulir kosong yang dipakai saat pengisian.</p>
+                <p class="mt-1 text-xs text-ink-600">Revisi formulir template yang dipakai saat pengisian.</p>
             </div>
         </div>
 
@@ -67,10 +67,10 @@
     </form>
 
     <form action="{{ route('records.destroy', $record) }}" method="POST" class="mt-6 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-5"
-          onsubmit="return confirm('Hapus rekaman ini secara permanen? Berkas PDF dimusnahkan dan tidak ada catatan yang disimpan.');">
+          onsubmit="return confirm('Hapus arsip dokumen ini secara permanen? Berkas PDF dimusnahkan dan tidak ada catatan yang disimpan.');">
         @csrf
         @method('DELETE')
-        <h2 class="text-sm font-semibold text-red-900">Hapus rekaman</h2>
+        <h2 class="text-sm font-semibold text-red-900">Hapus arsip dokumen</h2>
         <p class="mt-1 text-xs text-red-800">Permanen. Berkas PDF dihapus dari penyimpanan dan tidak ada catatan penghapusan yang disimpan — lihat SPEC.md §8.</p>
         <button type="submit" class="mt-3 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-red-800">Hapus permanen</button>
     </form>

@@ -13,11 +13,11 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    /** Rows under "Unggahan terbaru". Enough to show a working week's filing. */
-    private const RECENT_RECORDS = 6;
+    /** Rows under "Unggahan terbaru". Five, at the user's request (2026-08-27). */
+    private const RECENT_RECORDS = 5;
 
-    /** Rows under "Aktivitas terbaru", before the link out to /activity. */
-    private const RECENT_ACTIVITY = 8;
+    /** Rows under "Aktivitas terbaru", before the link out to /activity. Same. */
+    private const RECENT_ACTIVITY = 5;
 
     /**
      * The summary screen. Every figure on it is drawn through the same

@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\ActivityLog;
 use App\Models\Form;
-use App\Models\RoleSopAccess;
 use App\Models\Sop;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SopCrudTest extends TestCase
@@ -95,6 +95,87 @@ class SopCrudTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame(2, Sop::where('sop_code', 'SOP-REV-01')->count());
+    }
+
+    /**
+     * The revision has a field of its own, and welding it onto the code or the
+     * name gives the master list two answers to one question (2026-08-27).
+     */
+    #[DataProvider('revisionMarkers')]
+    public function test_a_revision_marker_is_refused_in_the_code_and_the_name(string $marked): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('sops.store'), [
+                'sop_code' => $marked,
+                'current_revision' => 'Rev.0',
+                'sop_name' => 'Sesuatu',
+            ])
+            ->assertSessionHasErrors('sop_code');
+
+        $this->actingAs($this->admin())
+            ->post(route('sops.store'), [
+                'sop_code' => 'SOP-OK-01',
+                'current_revision' => 'Rev.0',
+                'sop_name' => $marked,
+            ])
+            ->assertSessionHasErrors('sop_name');
+
+        $this->assertDatabaseCount('sops', 0);
+    }
+
+    /** @return array<int, array<int, string>> */
+    public static function revisionMarkers(): array
+    {
+        return [
+            ['SOP-HRD-01/Rev.1'],
+            ['SOP-HRD-01 Rev 2'],
+            ['SOP-HRD-01 Revisi 3'],
+            ['SOP-HRD-01 Revision 4'],
+            ['SOP-HRD-01rev5'],
+        ];
+    }
+
+    /**
+     * The names the rule must not reject. "Management Review" is on the
+     * catalogue, and SOP-REV-01 is a code whose middle segment is those three
+     * letters — neither is a revision welded on.
+     */
+    #[DataProvider('innocentNames')]
+    public function test_a_word_that_merely_starts_with_rev_is_allowed(string $code, string $name): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('sops.store'), [
+                'sop_code' => $code,
+                'current_revision' => 'Rev.0',
+                'sop_name' => $name,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('sops', ['sop_code' => $code]);
+    }
+
+    /** @return array<int, array<int, string>> */
+    public static function innocentNames(): array
+    {
+        return [
+            ['SOP-MR-01', 'Management Review'],
+            ['SOP-REV-01', 'Tinjauan Ulang'],
+            ['SOP-DOC-01', 'Reversal of Entries'],
+        ];
+    }
+
+    /** The revision field itself is untouched — that is where a marker belongs. */
+    public function test_the_revision_field_still_takes_a_revision(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('sops.store'), [
+                'sop_code' => 'SOP-NEW-01',
+                'current_revision' => 'Rev.7',
+                'sop_name' => 'Prosedur Baru',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('sops', ['sop_code' => 'SOP-NEW-01', 'current_revision' => 'Rev.7']);
     }
 
     public function test_an_sop_shows_its_forms(): void

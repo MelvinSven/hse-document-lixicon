@@ -9,16 +9,25 @@
      Record::visibleTo() the full page does; there is no second definition of
      who may see what.
 
-     Expects: $records, $term --}}
+     $asked is whether any of the three controls was given something — the box,
+     the Kode SOP filter or the Kategori filter. Not $term alone: since
+     2026-08-27 a filter on its own is a question, and answering it with "type
+     something to search" would be a lie about what the page just did.
+
+     Expects: $records, $term, $asked --}}
 <div class="mb-2 flex items-baseline justify-between gap-3">
     <h2 class="text-sm font-semibold text-ink-900">Unggahan</h2>
-    @if ($term !== '')
-        <p class="text-xs text-ink-600">{{ $records->total() }} hasil untuk "{{ $term }}"</p>
+    @if ($asked)
+        {{-- The term is quoted only when there is one. A filtered result with an
+             empty box would otherwise read as N hasil untuk "". --}}
+        <p class="text-xs text-ink-600">
+            {{ $records->total() }} hasil{{ $term === '' ? '' : ' untuk "'.$term.'"' }}
+        </p>
     @endif
 </div>
 
-@if ($term === '')
-    @include('partials.empty', ['message' => 'Ketik untuk mencari formulir terisi yang sudah diunggah.'])
+@if (! $asked)
+    @include('partials.empty', ['message' => 'Ketik kata kunci atau pilih Kode SOP untuk mencari formulir terisi yang sudah diunggah.'])
 @elseif ($records->isEmpty())
     @include('partials.empty', ['message' => 'Tidak ada unggahan yang cocok dengan pencarian itu.'])
 @else
@@ -26,7 +35,7 @@
         <table class="sheet min-w-full text-sm">
             <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                 <tr>
-                    <th class="px-3 py-2">Tanggal Rekaman</th>
+                    <th class="px-3 py-2">Tanggal Arsip Dokumen</th>
                     <th class="px-3 py-2">Judul</th>
                     <th class="px-3 py-2">Formulir</th>
                     <th class="px-3 py-2">SOP</th>

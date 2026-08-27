@@ -256,7 +256,7 @@ class FormCrudTest extends TestCase
             ->get(route('records.index'))
             ->assertOk()
             ->assertDontSee('Signed sheet March')
-            ->assertDontSee('Rekaman terarsip');
+            ->assertDontSee('Arsip dokumen terarsip');
     }
 
     public function test_the_create_and_edit_screens_render(): void

@@ -23,10 +23,13 @@
     <div>
         <h2 class="text-sm font-semibold text-ink-900">Unggah formulir terisi</h2>
         <p class="mt-0.5 text-xs text-ink-600">PDF hasil pindai yang sudah ditandatangani. Pilih SOP dan formulirnya, lalu tambahkan berkas — maksimal 20 MB per berkas.</p>
-        <p class="mt-1 text-xs text-ink-400">Seret berkas ke mana saja di dalam kartu ini, atau gunakan tombol di bawah.</p>
+        <p class="mt-1 text-xs text-ink-400">Seret berkas ke mana saja di dalam kartu ini, atau gunakan bidang unggah di bawah.</p>
     </div>
 
-    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+    {{-- Stacked, Formulir under SOP (2026-08-27). Side by side the two read
+         as independent questions; stacked they read as the order they have to
+         be answered in — the form picker stays disabled until a SOP is chosen. --}}
+    <div class="mt-4 grid gap-4">
         {{-- Typeaheads rather than selects: a document controller who knows the
              code is faster typing it than scrolling for it. --}}
         @include('partials.combobox', [
@@ -48,17 +51,44 @@
         ])
     </div>
 
-    <div class="mt-4 flex flex-wrap items-center gap-3">
-        <label class="rounded-md border border-ink-200 px-3 py-2 text-sm text-ink-800 transition"
-               :class="formId ? 'cursor-pointer hover:bg-ink-50' : 'cursor-not-allowed opacity-50'">
-            Pilih berkas
-            <input type="file" accept="application/pdf" multiple class="sr-only" :disabled="!formId"
-                   x-on:change="add($event.target.files); $event.target.value = ''">
-        </label>
-        <p class="text-xs text-ink-400" x-show="!formId">Pilih formulir sebelum menambahkan berkas.</p>
-        {{-- Only a drop can produce this: the file dialog filters on accept. --}}
-        <p x-cloak x-show="notice" x-text="notice" class="text-xs text-red-700"></p>
-    </div>
+    {{-- The picker is a field rather than a button: the card has taken drops
+         anywhere inside it all along, but nothing on the page drew the target.
+
+         No drag handlers of its own. A drop here bubbles to the card, which
+         already files it; a second handler on the zone would add every dropped
+         scan twice. --}}
+    <label class="mt-4 flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-8 text-center transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40"
+           :class="!formId
+                ? 'cursor-not-allowed border-ink-200 bg-ink-50'
+                : (dragging
+                    ? 'cursor-pointer border-accent bg-accent/5'
+                    : 'cursor-pointer border-ink-200 bg-white hover:border-accent hover:bg-accent/5')">
+
+        <input type="file" accept="application/pdf" multiple class="sr-only" :disabled="!formId"
+               x-on:change="add($event.target.files); $event.target.value = ''">
+
+        <span class="mb-3 flex h-11 w-11 items-center justify-center rounded-xl transition"
+              :class="formId && dragging ? 'bg-accent text-white' : 'bg-ink-100 text-ink-400'">
+            @include('partials.icon', ['name' => 'upload', 'class' => 'h-6 w-6'])
+        </span>
+
+        <span x-cloak x-show="formId">
+            <span class="block text-sm text-ink-800">
+                Seret berkas ke sini atau <span class="font-medium text-accent">pilih dari komputer</span>
+            </span>
+            <span class="mt-0.5 block text-xs text-ink-400">PDF saja · maksimal 20 MB per berkas · boleh beberapa sekaligus</span>
+        </span>
+
+        {{-- The gate, stated where the click would have happened rather than
+             beside it: the input is disabled until a form is chosen. --}}
+        <span x-cloak x-show="!formId">
+            <span class="block text-sm text-ink-600">Pilih formulir terlebih dahulu</span>
+            <span class="mt-0.5 block text-xs text-ink-400">Berkas diarsipkan ke formulir yang dipilih di atas.</span>
+        </span>
+    </label>
+
+    {{-- Only a drop can produce this: the file dialog filters on accept. --}}
+    <p x-cloak x-show="notice" x-text="notice" class="mt-2 text-xs text-red-700"></p>
 
     <template x-if="files.length">
         <div class="mt-5 space-y-3">
@@ -71,7 +101,7 @@
                         <p class="mt-1 truncate text-xs text-ink-400" x-text="item.name"></p>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-ink-600">Tanggal rekaman</label>
+                        <label class="block text-xs font-medium text-ink-600">Tanggal arsip dokumen</label>
                         <input type="date" x-model="item.date" :max="today" :disabled="item.status === 'done'"
                                class="tnum mt-1 w-full rounded border border-ink-200 px-2 py-1.5 text-sm disabled:bg-ink-100 disabled:text-ink-400">
                     </div>
