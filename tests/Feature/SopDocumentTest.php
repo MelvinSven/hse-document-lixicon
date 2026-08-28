@@ -159,6 +159,55 @@ class SopDocumentTest extends TestCase
             ->assertDownload('prosedur-teknik.pdf');
     }
 
+    /**
+     * Inline view (2026-08-28), offered beside the download on the SOP's page
+     * and in the master list's Aksi column. Same policy as the download.
+     */
+    public function test_a_granted_department_views_the_document_inline(): void
+    {
+        $this->fileDocument($this->pdf('prosedur-teknik.pdf'));
+        $member = $this->member(['SOP-ENG-01'], 'engineering');
+
+        $response = $this->actingAs($member)
+            ->get(route('documents.view', $this->sop->documents()->firstOrFail()))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->assertStringContainsString('inline', $response->headers->get('content-disposition'));
+    }
+
+    public function test_an_ungranted_role_cannot_view_the_document(): void
+    {
+        $this->fileDocument($this->pdf());
+        $outsider = $this->member(['SOP-HSE-01'], 'hse');
+
+        $this->actingAs($outsider)
+            ->get(route('documents.view', $this->sop->documents()->firstOrFail()))
+            ->assertForbidden();
+    }
+
+    public function test_a_missing_file_is_a_404_on_the_inline_view(): void
+    {
+        $document = SopDocument::factory()->create(['sop_id' => $this->sop->id]);
+
+        $this->actingAs($this->admin())
+            ->get(route('documents.view', $document))
+            ->assertNotFound();
+    }
+
+    /** The master list offers the view beside the download it already had. */
+    public function test_the_master_list_offers_a_view_action_for_the_document(): void
+    {
+        $this->fileDocument($this->pdf());
+        $document = $this->sop->documents()->firstOrFail();
+
+        $this->actingAs($this->member(['SOP-ENG-01'], 'engineering'))
+            ->get(route('sops.index'))
+            ->assertOk()
+            ->assertSee(route('documents.view', $document), false)
+            ->assertSee(route('documents.download', $document), false);
+    }
+
     /** The master list narrows what is listed; this is what holds behind it. */
     public function test_an_ungranted_role_cannot_download_the_document(): void
     {

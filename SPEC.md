@@ -29,13 +29,13 @@ templates, SOP texts, or their revision history. Those stay in your existing pro
 ## 2. Structure
 
     SOP  ──has many──▶  Form  ──has many──▶  Record (one PDF)
-     └─ SOP document (PDF)   └─ blank template (Word/Excel)
+     └─ SOP document (PDF)   └─ blank template (Word/Excel/PDF)
 
 Example: `SOP: Training` → `Attendance Form` → 40 scanned attendance sheets.
 
 Three kinds of file hang off that spine, and they are not the same thing. The
 **SOP document** is the signed procedure itself. The **blank template** is the
-Word or Excel form printed from it. A **record** is one of those forms filled in,
+Word, Excel or PDF form printed from it. A **record** is one of those forms filled in,
 signed and scanned back.
 
 ## 3. Data model
@@ -692,3 +692,49 @@ The archive-wide budget in §5 (10-50 GB) was not revisited. At the old ceiling 
 allowed roughly 2,500 worst-case records; at this one, roughly 500. Nothing
 enforces the budget in code, but the storage plan should be re-checked before the
 archive fills.
+
+### Read controls, a project filter, and PDF blanks (2026-08-28)
+
+Seven changes requested together. Five are interface, two change behaviour.
+
+**Behaviour**
+
+- **A blank template may now be a PDF**, alongside Word and Excel. Plenty of
+  blanks arrive from the printer as a PDF and are filled in by hand; refusing
+  those forced a conversion that served nothing. `FormTemplate::kind()` reports
+  PDF first and on both signals — mime type and extension — because it is the
+  one format a blank shares with a record, and the default arm of that match
+  labels anything unrecognised as Excel. No `mimetypes` rule sits beside the
+  `mimes` one, as it does for a record: a blank is not employee data, and three
+  accepted formats make the sniffed type one more thing to get wrong on a
+  legitimate upload.
+- **A form's records may be filtered by `proyek`.** The options offered are the
+  projects that form already holds, queried per form — `proyek` is free text on
+  the upload panel, so a fixed list would offer projects nothing was filed
+  against. A value not on that list is dropped rather than applied, so a stale
+  bookmark shows the whole list instead of an empty table filtered on something
+  that never existed. The filter travels with the existing title search: both
+  narrow the same query.
+
+**Interface**
+
+- **`documents.view`**, an inline read of the SOP document, mirroring
+  `records.view`. Same policy and same private disk as the download; the
+  `Content-Type` is fixed to `application/pdf` rather than echoing the stored
+  mime type back as a header.
+- **`partials/action-view.blade.php`**, the labelled read control. `$blank`
+  opens a new tab, which is right for a PDF and wrong for a link to another page
+  of this application.
+- Lihat now appears: in the master list's Aksi column where an SOP has a
+  document, on the SOP page beside each document's download, on each form row of
+  an SOP, and on each filed record on a form's page.
+- **The master list's Aksi column stopped being editors-only.** It carries Lihat
+  for the document, which every granted department may read, so the column now
+  renders when a role may edit rows *or* any listed SOP has a document. A
+  department with no documents still gets no empty column.
+- **Kode SOP is a fixed-width column** and no longer wraps. A two-line cell in
+  the first column drags the row's height with it.
+- **The login screen was rebuilt**: a brand panel carrying the SOP → Formulir →
+  Arsip hierarchy beside the form, a reveal control on the password field, and
+  the removal of the `admin` default in the username box, which named the one
+  account worth attacking on a screen anyone can reach.

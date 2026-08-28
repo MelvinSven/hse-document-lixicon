@@ -72,10 +72,18 @@ class FormTemplate extends Model
         );
     }
 
-    /** Word or Excel, for a column too narrow to show a mime type. */
+    /**
+     * Word, Excel or PDF, for a column too narrow to show a mime type.
+     *
+     * PDF is tested first and on both signals, because it is the one format
+     * here that is also a record's format: getting it wrong would label a blank
+     * as Excel purely by falling through, which is what the default arm does
+     * for anything it does not recognise.
+     */
     public function kind(): string
     {
         return match (true) {
+            str_contains($this->mime_type, 'pdf'), str_ends_with($this->original_filename, '.pdf') => 'PDF',
             str_contains($this->mime_type, 'word'), str_ends_with($this->original_filename, '.docx'), str_ends_with($this->original_filename, '.doc') => 'Word',
             default => 'Excel',
         };

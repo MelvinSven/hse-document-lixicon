@@ -47,19 +47,32 @@ class FormTemplateTest extends TestCase
         $this->assertSame(1, $this->form->templates()->count());
     }
 
-    public function test_a_pdf_is_not_a_blank(): void
+    /**
+     * PDF joined Word and Excel on 2026-08-28. A blank that arrives from the
+     * printer as a PDF is still a blank — it is printed and filled in by hand
+     * exactly as the other two are.
+     */
+    public function test_a_pdf_blank_is_accepted(): void
     {
         $this->uploadBlank(UploadedFile::fake()->create('scan.pdf', 60, 'application/pdf'))
-            ->assertSessionHasErrors('template');
+            ->assertRedirect();
 
-        $this->assertSame(0, $this->form->templates()->count());
+        $this->assertSame(1, $this->form->templates()->count());
+    }
+
+    /** The column says PDF rather than falling through to the Excel default. */
+    public function test_a_pdf_blank_is_labelled_pdf(): void
+    {
+        $this->uploadBlank(UploadedFile::fake()->create('scan.pdf', 60, 'application/pdf'));
+
+        $this->assertSame('PDF', $this->form->templates()->first()->kind());
     }
 
     public function test_the_rejection_message_names_the_accepted_types(): void
     {
         $this->uploadBlank(UploadedFile::fake()->image('photo.jpg'))
             ->assertSessionHasErrors([
-                'template' => 'Formulir template harus berupa berkas Word atau Excel (.doc, .docx, .xls, .xlsx).',
+                'template' => 'Formulir template harus berupa berkas Word, Excel, atau PDF (.doc, .docx, .xls, .xlsx, .pdf).',
             ]);
     }
 

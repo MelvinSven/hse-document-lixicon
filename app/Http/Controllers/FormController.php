@@ -36,11 +36,35 @@ class FormController extends Controller
 
         $form->load(['sop', 'templates.uploader']);
 
+        // The projects this form actually holds uploads for, which is what the
+        // filter offers. Queried rather than taken from a fixed list: proyek is
+        // free text on the upload panel, so the only truthful set of options is
+        // the one already in the table. Scoped to this form for the same reason
+        // — offering a project no row here carries would answer every choice
+        // with an empty table.
+        $proyeks = $form->records()
+            ->whereNotNull('proyek')
+            ->where('proyek', '!=', '')
+            ->distinct()
+            ->orderBy('proyek')
+            ->pluck('proyek');
+
+        // Only a value the form really holds filters anything. An unknown one
+        // is dropped rather than applied, so a stale bookmark or a hand-edited
+        // query shows the whole list instead of an empty table with a filter
+        // silently set to something that was never on offer.
+        $proyek = $request->string('proyek')->toString();
+
+        if (! $proyeks->contains($proyek)) {
+            $proyek = '';
+        }
+
         $records = $form->records()
             ->with('uploader')
             ->when($request->string('q')->toString(), function ($query, $term) {
                 $query->where('title', 'like', "%{$term}%");
             })
+            ->when($proyek !== '', fn ($query) => $query->where('proyek', $proyek))
             ->orderByDesc('record_date')
             ->orderByDesc('id')
             ->paginate(25)
@@ -56,7 +80,7 @@ class FormController extends Controller
                 : "{$uploaded} formulir terisi diunggah.");
         }
 
-        return view('forms.show', compact('form', 'records'));
+        return view('forms.show', compact('form', 'records', 'proyeks', 'proyek'));
     }
 
     public function edit(Form $form): View

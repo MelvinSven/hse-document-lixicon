@@ -88,7 +88,7 @@ on disk. Uploads are faked with `Storage::fake('local')`.
 | `FormRevisionTest` | The same form code at two revisions under one SOP |
 | `RecordUploadTest` | PDF-only, 100 MB ceiling, no future dates, revision default, duplicate-filename warning |
 | `RecordLifecycleTest` | Inline view vs. download, missing-file 404, edit, hard delete takes the file |
-| `FormTemplateTest` | Word/Excel blanks, rejection of anything else, download, delete promotes the previous, upload is full-access only |
+| `FormTemplateTest` | Word/Excel/PDF blanks, rejection of anything else, download, delete promotes the previous, upload is full-access only |
 | `SopDocumentTest` | The SOP's own procedure PDF: Admin/HRD upload, everyone granted the code downloads, revision stamp, delete promotes the previous |
 | `SearchTest` | Title, form code/name, SOP code/name, revision, date; no reach inside the PDF |
 | `TemplateFinderTest` | The master-list finder: rows, blanks, download links, the Kode SOP and Kategori filters, and the scoping behind them |
