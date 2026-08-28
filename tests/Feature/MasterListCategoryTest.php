@@ -40,7 +40,10 @@ class MasterListCategoryTest extends TestCase
 
         $response = $this->actingAs($this->admin())->get(route('sops.index'))->assertOk();
 
-        $this->assertSame(2, substr_count($response->getContent(), '>Hse<'));
+        // Counted on the chip, not on the bare name: the Kategori filter
+        // beside the search box lists every role once as an <option>, and a
+        // plain '>Hse<' would count that too.
+        $this->assertSame(2, substr_count($response->getContent(), '>Hse</span>'));
     }
 
     public function test_an_ungranted_sop_shows_a_dash(): void

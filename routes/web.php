@@ -10,6 +10,7 @@ use App\Http\Controllers\FormTemplateController;
 use App\Http\Controllers\RecordController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SopController;
+use App\Http\Controllers\SopDocumentController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -35,6 +36,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/forms/{form}/edit', [FormController::class, 'edit'])->name('forms.edit');
     Route::put('/forms/{form}', [FormController::class, 'update'])->name('forms.update');
     Route::delete('/forms/{form}', [FormController::class, 'destroy'])->name('forms.destroy');
+
+    // The SOP document itself: the signed procedure PDF a master-list row
+    // stands for. Filed from the SOP's own page, downloaded from either that
+    // page or the master list.
+    Route::post('/sops/{sop}/documents', [SopDocumentController::class, 'store'])->name('documents.store');
+    Route::get('/documents/{document}/download', [SopDocumentController::class, 'download'])->name('documents.download');
+    Route::delete('/documents/{document}', [SopDocumentController::class, 'destroy'])->name('documents.destroy');
 
     // Blank templates: the printable Word or Excel document behind a form.
     Route::post('/forms/{form}/templates', [FormTemplateController::class, 'store'])->name('templates.store');

@@ -83,28 +83,34 @@ on disk. Uploads are faked with `Storage::fake('local')`.
 | Suite | Covers |
 |---|---|
 | `AuthTest` | Sign in and out, bad credentials, guest redirects, login throttle, password hashing |
-| `SopCrudTest` | SOP create/edit/delete, delete blocked while forms exist, grant cleanup on delete |
+| `SopCrudTest` | SOP create/edit/delete, delete blocked while forms exist, grant cleanup on delete, no revision marker in the code or name |
 | `FormCrudTest` | Form create/edit/delete, delete blocked while records exist, template files removed from disk |
 | `FormRevisionTest` | The same form code at two revisions under one SOP |
 | `RecordUploadTest` | PDF-only, 20 MB ceiling, no future dates, revision default, duplicate-filename warning |
 | `RecordLifecycleTest` | Inline view vs. download, missing-file 404, edit, hard delete takes the file |
-| `FormTemplateTest` | Word/Excel blanks, rejection of anything else, download, delete promotes the previous |
+| `FormTemplateTest` | Word/Excel blanks, rejection of anything else, download, delete promotes the previous, upload is full-access only |
+| `SopDocumentTest` | The SOP's own procedure PDF: Admin/HRD upload, everyone granted the code downloads, revision stamp, delete promotes the previous |
 | `SearchTest` | Title, form code/name, SOP code/name, revision, date; no reach inside the PDF |
-| `TemplateFinderTest` | The master-list finder: rows, blanks, download links, and the scoping behind them |
+| `TemplateFinderTest` | The master-list finder: rows, blanks, download links, the Kode SOP and Kategori filters, and the scoping behind them |
 | `RoleAccessTest` | Scoping, 403s on direct URLs, upload gate, search leaks, code-namespace guard |
-| `AdminManagementTest` | Account CRUD, last-admin guards, grant matrix add/remove |
-| `ActivityLogTest` | What is logged, what is deliberately not, ordering, pagination, admin-only pruning one row at a time or in bulk |
-| `DashboardTest` | Scoped totals and recent uploads, the admin-only activity panel, the help card's move |
+| `AdminManagementTest` | Account CRUD, last-admin guards, grant matrix add/remove, the user list's columns |
+| `ActivityLogTest` | What is logged, what is deliberately not, ordering, pagination, the date filter, admin-only pruning one row at a time or in bulk |
+| `DashboardTest` | Scoped totals and recent uploads, the five-row panels and their blank-template column, the admin-only activity panel, the help card's move |
 
 Every named route but Laravel's two internal `storage.local` ones is exercised.
 
 ## Where uploaded files live
 
-Scans are written to the Laravel `local` disk, rooted at `storage/app/private`.
-They are **not** web-accessible, and `php artisan storage:link` must never be run
+Scans are written to the Laravel `local` disk, rooted at `storage/app/private`,
+under `records/{form}/`. Blank templates sit beside them under `templates/{form}/`
+and SOP documents under `sop-documents/{sop}/`.
+
+None of it is web-accessible, and `php artisan storage:link` must never be run
 against this directory — employee evaluations would become readable by anyone
 holding the URL. Every read passes through an authenticated route
-(`/records/{record}/view` and `/download`).
+(`/records/{record}/view` and `/download`, `/templates/{template}/download`,
+`/documents/{document}/download`), each of which checks the caller's role against
+the owning SOP.
 
 Moving to cloud storage means installing `league/flysystem-aws-s3-v3`, filling in
 the S3 credentials in `.env`, and setting `FILESYSTEM_DISK=s3`. No application
@@ -123,14 +129,15 @@ MySQL-only `performance_schema` table. The connection itself is fine.
 ## Layout
 
 ```
-app/Models/            Sop, Form, Record, FormTemplate, ActivityLog, Role
+app/Models/            Sop, SopDocument, Form, FormTemplate, Record, ActivityLog, Role
 app/Http/Controllers/  one per resource, plus Dashboard, Search and ActivityLog
 app/Http/Controllers/Admin/  user accounts and the role grant matrix
 app/Policies/          SOP access, one policy per resource
 database/seeders/      RoleSeeder (roles and grants), UserSeeder (accounts),
                        PrototypeSeeder (the SOP and form catalogue)
 resources/views/       Blade templates, Tailwind 4, Alpine for the upload panel
-resources/js/app.js    the bulk upload component
+resources/js/app.js    the bulk upload component, the master-list finder,
+                       and the drag-and-drop for single-file uploads
 tests/Feature/         one suite per feature area — see Testing above
 database/factories/    model factories used by the suites
 ```

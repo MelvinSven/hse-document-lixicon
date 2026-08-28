@@ -18,12 +18,25 @@ templates, SOP texts, or their revision history. Those stay in your existing pro
 > In ISO terms this is a *Daftar Induk Rekaman* (records), not a *Daftar Induk Dokumen*
 > (documents). `product-requirement.md` used the second name for the first thing.
 > Resolved in favour of the described behaviour — uploading completed forms.
+>
+> The **interface** stopped using the ISO word on 2026-08-27: every user-facing
+> "Rekaman" became "Arsip Dokumen" at the user's request. The behaviour is
+> unchanged and so is every identifier — `Record`, `records`, `record_date` — so
+> this paragraph still describes what the system is. It is now the only place the
+> distinction is written down, which is why it is worth knowing that the screen
+> and the standard disagree on the noun.
 
 ## 2. Structure
 
     SOP  ──has many──▶  Form  ──has many──▶  Record (one PDF)
+     └─ SOP document (PDF)   └─ blank template (Word/Excel)
 
 Example: `SOP: Training` → `Attendance Form` → 40 scanned attendance sheets.
+
+Three kinds of file hang off that spine, and they are not the same thing. The
+**SOP document** is the signed procedure itself. The **blank template** is the
+Word or Excel form printed from it. A **record** is one of those forms filled in,
+signed and scanned back.
 
 ## 3. Data model
 
@@ -32,6 +45,17 @@ Example: `SOP: Training` → `Attendance Form` → 40 scanned attendance sheets.
 |---|---|
 | `sop_code` | Free text. Format in use: `SOP-ENG-01/Rev.0`. Not validated. |
 | `sop_name` | e.g. "Control of Design & Development" |
+| `current_revision` | Its own column since 2026-08-20. Unique on `(sop_code, current_revision)`. |
+
+### SOP document (added 2026-08-27)
+| Field | Notes |
+|---|---|
+| `sop_id` | Parent SOP |
+| `file` | The signed procedure, PDF only, 20 MB ceiling |
+| `revision` | The SOP's `current_revision` copied at the moment of upload |
+| `uploaded_by` | The account that filed it |
+
+The register used to name a document it could not hand you — see §4.
 
 ### Form
 | Field | Notes |
@@ -121,15 +145,33 @@ its family: reissuing `SOP-HRD-01` at Rev.2 does not need the grant re-cut.
 `SOP-DOC-01`, `SOP-MRO-01` and `SOP-NCR-01` were named by no department and stay
 admin-only until the Admin grants them.
 
-**Only a full-access role adds, edits or deletes an SOP** (restricted 2026-08-21
-to Admin, widened to full access 2026-08-24; see §11).
-The master list is the controlled document register; a department reads the SOPs
-it was granted and cannot change what is on the register.
+**Any role adds an SOP; only a full-access role edits or deletes one**
+(restricted to Admin 2026-08-21, widened to full access 2026-08-24, adding
+re-opened to every role 2026-08-27; see §11). The master list is the controlled
+document register: a department may put a new document on it, and cannot change
+a document already there. A user with no role adds nothing — a nullable
+`role_id` fails closed.
+
+Two rules keep the open half from being an escalation, both in `SopController`:
+
+- **Auto-grant on create** (`grantCreator`). A department that files an SOP is
+  granted its code, or it would have filed a document it cannot then see.
+  Full-access roles are skipped: they reach every code by bypass, and a grant row
+  would only put their name in the Kategori column, which reports grants.
+- **The code-namespace guard** (`unclaimedCode`). A code already carried by an
+  SOP the caller cannot reach is refused. Without it a department files
+  `SOP-HSE-01 / Rev.9`, collects the auto-grant on `SOP-HSE-01`, and reaches
+  every real HSE revision, form and record beneath it. A code nobody has filed is
+  free — that opens a new family. A code the caller already holds is free too,
+  being a reissue of its own document at a new revision.
 
 **Within a granted SOP a role otherwise has full permissions** — create, read,
-update, delete — over its forms, their blank templates, and the records filed
-beneath them. Outside it, nothing: the master list is filtered, and a direct URL
-to another department's SOP, form, record, blank, or streamed PDF returns 403.
+update, delete — over its forms and the records filed beneath them, and it reads
+and deletes their blank templates. **Issuing a blank is full-access only**
+(narrowed 2026-08-27, see §11): a blank is the controlled document a whole
+department prints from, so Admin and HRD put one on file and nobody else. Outside
+the grant, nothing: the master list is filtered, and a direct URL to another
+department's SOP, form, record, blank, or streamed PDF returns 403.
 Search is scoped the same way. The activity log is administration-only, its
 subjects being polymorphic and not cheaply filterable — full access alone does
 not open it.
@@ -140,9 +182,30 @@ there is nothing to narrow. The seeded lists above
 are a starting point, not a fixture — re-running the seeder never overwrites grants
 the Admin has since curated.
 
-Because only an Admin writes SOPs, the code namespace needs no further guarding.
-It did while roles could create them — §11 records the rule and why it has to
-return if that ever re-opens.
+The namespace guard hangs on `SopController::validated()` rather than on the
+create action, so it runs on rename as well. That is a no-op while only
+full-access roles rename — they can reach every code there is — but a rename onto
+a foreign code reaches the same escalation through the grant cascade, so the rule
+belongs on the path and not on the verb.
+
+### No revision marker in a code or a name (added 2026-08-27)
+
+`sop_code` and `sop_name` refuse a revision marker carrying a number — `Rev.1`,
+`REV 2`, `Revisi 3`, `Revision 4`, `/Rev.0`, `rev1` — in either spelling. The
+revision has a field of its own, and welding it back on gives the master list two
+answers to one question, which is the split
+`add_current_revision_to_sops_table` was written to undo.
+
+Deliberately narrower than "contains rev":
+
+- **`Management Review` is on the catalogue**, and `Preview` and `Reversal` are
+  names this must not reject. The lookbehind and the optional `-isi`/`-ision`
+  endings tell a word apart from a marker.
+- **`SOP-REV-01` is a legitimate code** whose middle segment is those three
+  letters. Requiring a digit, with only `.` or whitespace allowed between, is
+  what saves it — the hyphen before `01` is neither.
+
+`current_revision` itself is untouched. That is where a marker belongs.
 
 ### Language
 English interface, labels, and codes. Indonesian appears inside the scanned PDFs, and record
@@ -165,11 +228,65 @@ form could collide with the sister row an SOP holds on purpose when two revision
 are in force at once. Reissuing a blank versions the blank; moving the register
 entry stays a manual edit on the form.
 
+### The SOP document (added 2026-08-27)
+
+The master list is the register of controlled documents, and until now it held
+everything about an SOP except the SOP. Each row now carries the signed procedure
+PDF itself: **Admin and HRD upload it**, from a panel above that SOP's form list,
+and **every role granted the SOP's code downloads it**, from the SOP's own page
+or straight off the master list.
+
+Filing one is full access only — `SopDocumentPolicy::create` is a flat `false`
+and the `Gate::before` bypass is what lets the two roles through, the same shape
+as issuing a blank (§11). The procedure is what every form beneath it derives
+from, so it follows the register's own rule rather than the department's.
+
+`delete` is narrowed to match, deliberately unlike `FormTemplatePolicy::delete`:
+whoever may file the document is who may unfile it. That is the correction the
+blank's entry in §11 says is a one-line change if it turns out to be wrong.
+
+Reading follows the SOP, as everything else does. A department that cannot see
+the row cannot reach the file behind it either — the master list narrows what is
+listed, and the download route asks `canAccessSopCode` because ids travel from
+the client.
+
+**The revision does not advance on re-upload**, and this is where it parts
+company with a blank template. A blank has no revision of its own, so reissuing
+one *is* versioning it. An SOP carries its revision in a column, and uniqueness
+on `(sop_code, current_revision)` means a new edition of the procedure is a new
+`sops` row. So each upload is stamped with the SOP's revision as it stood, and
+re-uploading corrects the file on file rather than issuing a new edition. Every
+upload is kept all the same, and the newest is the one offered for download.
+
+### Filtering the activity log (added 2026-08-27)
+
+`/activity` takes a `?tanggal=` of one day, from a calendar picker at the right
+of the row above the table. `whereDate`, not an equality: `created_at` is a timestamp and an equality
+on a day would only ever match the stroke of midnight. The value is validated as
+`Y-m-d` rather than trusted — a date input can post nothing else, so anything
+else came from a hand-edited URL, and silently matching nothing would read as
+"nothing happened that day". The picker renders above the empty state as well as
+above the table, or filtering to a quiet day would leave no way back but the
+browser's back button.
+
 ### Search
-One box, on the master list above the SOP table. The header search bar was
-removed on 2026-08-26 and this took its job over, so there is a single place to
-type a query. It exists so a blank or an upload can be reached without drilling
-SOP → form first, which was the only route before 2026-08-21.
+One box and two filters, on the master list above the SOP table. The header
+search bar was removed on 2026-08-26 and this took its job over, so there is a
+single place to ask. It exists so a blank or an upload can be reached without
+drilling SOP → form first, which was the only route before 2026-08-21.
+
+**Kode SOP and Kategori came out of the box on 2026-08-27** and became selects
+beside it, leaving the box to forms, SOP names and upload metadata. Both are
+picked from a list and matched exactly — a code answered by substring also
+matched every form code filed beneath it, and a role name in a free-text search
+was never something anybody typed on purpose. Each control narrows what the
+others left, so a term and a filter answer together rather than either alone; a
+filter with an empty box is a question in its own right, and the uploads half
+answers it rather than asking for a term.
+
+The Kode SOP options come from the `visibleTo()` result already loaded for the
+table, so a code a department cannot see is never offered. Kategori is offered to
+an Admin alone.
 
 It answers over metadata only. Scans carry no text layer, so PDF contents are not
 searchable. OCR was considered and rejected — handwritten Indonesian entries
@@ -180,8 +297,9 @@ Two halves behind the one box, because the two sides scale differently:
 
 | Half | Matched on | How |
 |---|---|---|
-| Forms and blanks | Form code/name, SOP code/name, blank template's filename, **kategori** | Filters in the browser as you type |
-| Uploads (records) | Record title, uploaded filename, record date, revision, form code/name, SOP code/name, **kategori** | Refetched as you type, debounced, 25 per page |
+| Forms and blanks | Form code/name, SOP code/name, blank template's filename | Filters in the browser as you type |
+| Uploads (records) | Record title, uploaded filename, record date, revision, form code/name, SOP code/name | Refetched as you type, debounced, 25 per page |
+| Both, via the filters | Kode SOP (exact), Kategori (exact, Admin only) | Selects; the form rows read `data-sop` / `data-kategori`, the uploads are re-queried |
 
 Filtering the form rows runs in the browser over rows already on the page — 25
 SOPs and ~72 forms make the whole set cheaper to send than the round trip it
@@ -206,21 +324,27 @@ Three details worth keeping legible:
 - **The page still renders the answer server side** for the term it arrived
   with, so the first result needs no JavaScript and the box fetches nothing on
   load.
-- **The box is still a real GET form.** Alpine intercepts the submit and flushes
-  the debounce instead, so Enter still works and is merely no longer required;
-  with no JavaScript at all it reloads the master list with `?q=` exactly as it
-  did before.
-- **Page links carry the term and nothing else** (`->appends(['q' => $term])`,
-  not `withQueryString()`). Were `fragment=1` to survive into them, following one
-  from the swapped-in markup would land the bare partial in the browser as if it
-  were a page.
+- **The three controls are still a real GET form**, with a visible *Cari*
+  submit beside them (2026-08-27). Alpine intercepts the submit and flushes the
+  debounce rather than queueing a second fetch behind it, so the button and Enter
+  both work and neither is required — the box answers as you type and the selects
+  on change. It is there because a form with three controls and no button reads
+  as broken, and because a select is the control people expect to confirm. With
+  no JavaScript at all it reloads the master list with `?q=`, `?sop=` and
+  `?kategori=`, and the server answers exactly the same way.
+- **Page links carry the three controls and nothing else** (an `appends()` of
+  `q`, `sop` and `kategori`, not `withQueryString()`). Were `fragment=1` to
+  survive into them, following one from the swapped-in markup would land the bare
+  partial in the browser as if it were a page.
 
-The address bar follows the term with `replaceState`, so a reload or a shared
+The address bar follows all three with `replaceState`, so a reload or a shared
 link answers what is on screen without a history entry per keystroke.
 
 **Kategori is Admin-only**, on both halves: it is a role name from the grant
-matrix, and it never reaches a non-admin's page source. Typing one reaches every
-SOP that role was granted, and the uploads filed under them.
+matrix, and neither the select nor the row attribute reaches a non-admin's page
+source. Picking one reaches every SOP that role was granted, and the uploads
+filed under them. A `?kategori=` posted by anyone else resolves to no codes,
+which matches nothing rather than everything.
 
 `/search` still answers the record half on its own, from a bookmark or a pasted
 URL, and runs the same `Record::matching()` the master list does. Nothing links
@@ -237,10 +361,21 @@ What it shows:
 
 | Panel | Contents |
 |---|---|
-| Four stat tiles | Total SOP, total formulir, total rekaman terarsip (with bytes stored), rekaman bulan ini |
-| Unggahan terbaru | The six newest records — title, SOP, uploader, upload time |
-| Aktivitas terbaru | The eight newest log entries, with a link to `/activity` |
+| Four stat tiles | Total SOP, total formulir, total arsip dokumen (with bytes stored), arsip dokumen bulan ini |
+| Unggahan terbaru | The five newest records — title, SOP, formulir, uploader, upload time |
+| Aktivitas terbaru | The five newest log entries, with a link to `/activity` |
 | Butuh bantuan? | Moved off the master list, see below |
+
+Both lists were cut from six and eight to five on 2026-08-27, and the *Unggah
+rekaman* button came off the uploads panel with them: filing is what `/unggahan`
+is for and the navigation bar already carries it, so the panel reports and does
+not act.
+
+A fourth column went on the same day. It carried the record's **blank template**
+first, then became **Formulir** — a link to the form's own page, which is where
+the rest of what was filed under it is listed and where its blank sits anyway.
+The record's form code came out from under *Judul* with that change: the new
+column says it, once.
 
 **Every figure is drawn through the same `visibleTo()` scopes the listings use.**
 A count is a disclosure like any other: an archive-wide total on Purchasing's
@@ -254,8 +389,8 @@ without reaching this panel, and the controller hands the view `null` rather tha
 an empty collection so "nothing has happened yet" stays distinguishable from
 "this panel is not yours".
 
-Two figures are deliberately keyed on `created_at`, not `record_date`: *rekaman
-bulan ini* and the ordering of *unggahan terbaru*. `record_date` is when the paper
+Two figures are deliberately keyed on `created_at`, not `record_date`: *arsip
+dokumen bulan ini* and the ordering of *unggahan terbaru*. `record_date` is when the paper
 was signed and may be years old (§3); throughput is what a document controller is
 reading here.
 
@@ -274,6 +409,46 @@ uses it.
 foot of the master list to the foot of the dashboard on 2026-08-26. It belongs on
 the screen somebody opens when something is wrong, not under the register they
 came to read.
+
+### Colour and icons (added 2026-08-26)
+
+The interface was one accent blue on grey. Legible, and dull enough that the user
+asked for it to be fixed. What it grew is a colour system rather than decoration:
+
+**One hue means one thing everywhere.** Blue is an SOP, violet a form, green a
+filed upload, amber the activity log, rose an account, cyan a grant. The
+navigation link, the page heading and the dashboard tile for the same subject all
+wear it, so a screen can be placed by colour before it is read. The tokens and
+the reasoning behind each value are in `resources/css/app.css`; the map from
+route to area is in `layouts/app.blade.php`, and it is the single source both the
+navigation bar and the heading badge read.
+
+Three rules hold the system together:
+
+- **The hues belong to icons and their chips, nowhere else.** Buttons, links,
+  table headers and the green/red of a flash message keep the accent and their
+  own semantics. This is a layer over the interface, not a recolouring of it —
+  and `.sheet`, the spreadsheet grid the whole archive is read through, is
+  untouched.
+- **Colour follows the entity, never the position.** The dashboard's two record
+  tiles share green because they count the same thing; giving the fourth tile a
+  fourth colour would have said they were four different subjects. The glyph is
+  what tells them apart.
+- **Dashboard has no hue.** It is not an area of the archive but the view of all
+  of them at once, so it wears ink and white — which also keeps the six real hues
+  reading as a set rather than seven colours competing along one bar.
+
+The navigation bar was ink-black and went white the same day, on a hairline
+border. The hues had carried a second, lighter step for glyphs sitting on that
+dark ground; every surface they touch is light now, so the step was removed
+rather than left to rot. The link you are on wears its hue washed to 10%.
+
+Chips are filled rather than tinted. A 1.6-stroke glyph at 18px puts so little
+ink on the page that a pale wash behind it reads grey however saturated the hue
+is; at this size the colour only carries if it *is* the chip.
+
+Every glyph lives in `partials/icon.blade.php`, so an icon means the same thing on
+every screen that draws it and there is one file to change when one is wrong.
 
 ## 5. Scale
 
@@ -375,7 +550,8 @@ not come back.
 
 | Excluded | Rationale |
 |---|---|
-| Blank template storage & versioning | Out of scope per Q9; would roughly double the build |
+| Blank template storage & versioning | Out of scope per Q9; would roughly double the build — **reversed**, see §4 |
+| SOP document storage | Never excluded, never built either; added 2026-08-27, see §4 |
 | OCR / full-text search | Poor accuracy on handwritten Indonesian; real ongoing cost |
 | Per-form custom fields | Fixed field set until real usage shows what is needed |
 | Approval workflow | This archives finished records; approval happens on paper |
@@ -421,7 +597,7 @@ Two decisions inside this worth keeping legible:
 - **Full CRUD per role, not upload-only.** Recommended against during planning
   because it multiplies §8's exposure; chosen by the user anyway. Recorded there.
 
-### SOP writing narrowed to Admin (2026-08-21)
+### SOP writing narrowed to Admin (2026-08-21), adding re-opened (2026-08-27)
 
 `PRs/user-roles.md` line 15 asked that each role be able to "add SOPs and forms to
 the Master List", and full CRUD per role was chosen during planning. SOPs were
@@ -429,8 +605,8 @@ then pulled back out of that at the user's request: only an Admin adds, edits or
 deletes an SOP. Forms, blank templates and records are unchanged — a department
 still has full CRUD over those inside a granted SOP.
 
-Removed with it, both now unreachable and both **required back if SOP writing is
-ever re-opened to roles**:
+Removed with it, both **required back if SOP writing is ever re-opened to
+roles** — which is what happened, see below:
 
 - **Auto-grant on create.** A role that filed an SOP was granted its code, or it
   would have created a document it could not then see.
@@ -446,6 +622,34 @@ ever re-opened to roles**:
 The grant cascade on rename and the grant cleanup on delete both stay: an Admin
 still renames and deletes SOPs, and grants are code-keyed strings with no foreign
 key to follow.
+
+**Adding re-opened to every role, 2026-08-27.** `PRs/user-roles.md` line 15 was
+asked for again, and half of it came back: any role with a role adds an SOP,
+editing and deleting stay full-access only. Both guards above returned with it as
+`SopController::grantCreator` and `SopController::unclaimedCode`, and
+`RoleAccessTest` covers each — including the `SOP-HSE-01 / Rev.9` case verbatim.
+`SopPolicy` carries the same warning, now describing guards that exist rather
+than guards to restore.
+
+The master list view split with it. The "Tambah SOP" button asks `create`; the
+Aksi column of edit and delete buttons asks `update`, read once off the first row
+so its header and cells cannot fall out of step.
+
+### Blank-template uploads narrowed to full access (2026-08-27)
+
+`PRs/revision-2.md`: "Remove the access for every user except Admin and HRD to
+upload form templates." A blank is the controlled document a whole department
+prints from, so issuing one now follows the same shape as writing the register —
+`FormTemplatePolicy::create` returns a flat `false`, and the `Gate::before`
+bypass is what lets the two full-access roles through.
+
+Reading is unchanged: a granted department still downloads the blank it prints
+from, on the form page, the SOP page and the master list's finder.
+
+**`delete` was left where it was**, because the brief moved uploading and
+nothing else. Worth knowing that this leaves a department able to delete a blank
+it can no longer replace. Narrowing `delete` to match is a one-line change in the
+same policy if that turns out to be wrong.
 
 ### Q18 — Retention (removed 2026-08-19)
 

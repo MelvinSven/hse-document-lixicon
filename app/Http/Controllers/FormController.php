@@ -84,7 +84,7 @@ class FormController extends Controller
 
         if ($form->records()->exists()) {
             return back()->withErrors([
-                'form' => 'Formulir ini masih memiliki rekaman. Hapus rekamannya terlebih dahulu.',
+                'form' => 'Formulir ini masih memiliki arsip dokumen. Hapus arsip dokumennya terlebih dahulu.',
             ]);
         }
 

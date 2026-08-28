@@ -20,5 +20,6 @@
         <input id="sop_name" name="sop_name" type="text" required
                value="{{ old('sop_name', $sop?->sop_name) }}" placeholder="Pengendalian Desain &amp; Pengembangan"
                class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+        <p class="mt-1 text-xs text-ink-600">Nama saja, tanpa penanda revisi.</p>
     </div>
 </div>

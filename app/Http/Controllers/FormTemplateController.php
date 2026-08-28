@@ -30,7 +30,7 @@ class FormTemplateController extends Controller
                 'mimes:doc,docx,xls,xlsx',
             ],
         ], [
-            'template.mimes' => 'Formulir kosong harus berupa berkas Word atau Excel (.doc, .docx, .xls, .xlsx).',
+            'template.mimes' => 'Formulir template harus berupa berkas Word atau Excel (.doc, .docx, .xls, .xlsx).',
         ]);
 
         $file = $request->file('template');
@@ -51,10 +51,10 @@ class FormTemplateController extends Controller
         ActivityLog::record(
             'upload',
             $template,
-            "Mengunggah formulir kosong {$template->original_filename} ({$revision}) untuk {$form->codeWithRevision()}"
+            "Mengunggah formulir template {$template->original_filename} ({$revision}) untuk {$form->codeWithRevision()}"
         );
 
-        return back()->with('status', "Formulir kosong diunggah untuk {$form->codeWithRevision()} sebagai {$revision}.");
+        return back()->with('status', "Formulir template diunggah untuk {$form->codeWithRevision()} sebagai {$revision}.");
     }
 
     /**
@@ -85,6 +85,6 @@ class FormTemplateController extends Controller
         Storage::disk('local')->delete($template->file_path);
         $template->delete();
 
-        return back()->with('status', "Formulir kosong {$template->original_filename} dihapus.");
+        return back()->with('status', "Formulir template {$template->original_filename} dihapus.");
     }
 }

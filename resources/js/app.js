@@ -354,21 +354,29 @@ Alpine.data('uploader', ({ urlTemplate, formUrlTemplate, csrf, today, sops = [],
 });
 
 /**
- * Drag and drop for a blank template.
+ * Drag and drop for a file that is uploaded on its own — a blank template, or
+ * the SOP document behind a master-list row.
  *
  * Attaches to anything that contains the upload form from
- * partials/action-upload-template — the button itself in a table row, or the
- * whole card on a form's page. The dropped file is handed to that form's file
+ * partials/action-upload — the button itself in a table row, or the whole card
+ * on a form's or an SOP's page. The dropped file is handed to that form's file
  * input and the form is submitted, so a drop and a click travel the same
- * server-side path: same validation, same revision increment, same log entry.
+ * server-side path: same validation, same revision stamp, same log entry.
  *
- * Word and Excel only, matching the input's accept list and the controller's
- * mimes rule. One file: a form has one blank, and silently uploading the first
- * of five dropped files would be a lie about what happened.
+ * One factory, two accepted sets, because the refusal message has to name the
+ * types the caller actually takes — and because the field name is what tells
+ * the drop which input to fill when two upload forms share a page.
+ *
+ * One file per drop. A form has one blank and an SOP has one procedure, and
+ * silently uploading the first of five dropped files would be a lie about what
+ * happened.
+ *
+ * @param field       the file input's name, matching the controller's rule
+ * @param extensions  accepted extensions, matching the input's accept list
+ * @param tooMany     shown when more than one file is dropped
+ * @param wrongType   shown when none of the dropped files is accepted
  */
-const BLANK_EXTENSIONS = ['.doc', '.docx', '.xls', '.xlsx'];
-
-Alpine.data('templateDrop', () => ({
+const fileDrop = (field, extensions, tooMany, wrongType) => () => ({
     over: false,
     error: '',
 
@@ -387,22 +395,22 @@ Alpine.data('templateDrop', () => ({
         // Refused rather than silently taking the first: the page navigates on
         // submit, so a warning shown alongside an upload would never be read.
         if (files.length > 1) {
-            this.error = 'Seret satu berkas saja — satu formulir kosong per unggahan.';
+            this.error = tooMany;
 
             return;
         }
 
         const file = files.find((candidate) =>
-            BLANK_EXTENSIONS.some((extension) => candidate.name.toLowerCase().endsWith(extension))
+            extensions.some((extension) => candidate.name.toLowerCase().endsWith(extension))
         );
 
         if (!file) {
-            this.error = 'Hanya berkas Word atau Excel (.doc, .docx, .xls, .xlsx).';
+            this.error = wrongType;
 
             return;
         }
 
-        const input = this.$el.querySelector('input[type=file][name=template]');
+        const input = this.$el.querySelector(`input[type=file][name=${field}]`);
 
         if (!input) {
             return;
@@ -416,7 +424,21 @@ Alpine.data('templateDrop', () => ({
 
         input.form.submit();
     },
-}));
+});
+
+Alpine.data('templateDrop', fileDrop(
+    'template',
+    ['.doc', '.docx', '.xls', '.xlsx'],
+    'Seret satu berkas saja — satu formulir kosong per unggahan.',
+    'Hanya berkas Word atau Excel (.doc, .docx, .xls, .xlsx).'
+));
+
+Alpine.data('documentDrop', fileDrop(
+    'document',
+    ['.pdf'],
+    'Seret satu berkas saja — satu dokumen SOP per unggahan.',
+    'Hanya berkas PDF.'
+));
 
 /**
  * Instant form and template finder on the master list.
@@ -446,44 +468,90 @@ Alpine.store('finder', { active: false });
  */
 const FINDER_DEBOUNCE_MS = 300;
 
-// The term the page was fetched with is passed in, and the master list's own URL
-// with it: the form rows filter against the term locally, and the uploads half
-// is refetched from that URL with ?fragment=1.
-Alpine.data('templateFinder', ({ term = '', url = '' } = {}) => ({
+// The three controls the page was fetched with are passed in, and the master
+// list's own URL with it: the form rows filter locally, and the uploads half is
+// refetched from that URL with ?fragment=1.
+//
+// Kode SOP and Kategori became filters on 2026-08-27. They narrow the same two
+// halves the box does, which is why every row carries data-sop and (for an
+// Admin) data-kategori beside its haystack: the term is a substring question,
+// the filters are equality ones, and mixing them into one string made
+// "SOP-HSE-01" match every form code beneath it.
+Alpine.data('templateFinder', ({ term = '', sop = '', kategori = '', url = '' } = {}) => ({
     q: term,
-    hays: [],
-    // What the uploads block on the page is currently answering. Starts at the
-    // server-rendered term so the first keystroke is the first fetch.
-    fetched: term,
+    sopCode: sop,
+    kategori,
+    rows: [],
+    // What the uploads block on the page is currently answering, as the query
+    // string that produced it. Set in init() from the server-rendered controls,
+    // so the first change is the first fetch.
+    fetched: '',
     searching: false,
     timer: null,
     controller: null,
 
     init() {
-        this.hays = [...this.$el.querySelectorAll('[data-hay]')].map((row) => row.dataset.hay);
+        this.rows = [...this.$el.querySelectorAll('[data-hay]')].map((row) => ({
+            hay: row.dataset.hay,
+            sop: row.dataset.sop ?? '',
+            // Pipe-joined server side: a role name may contain spaces, so this
+            // cannot be split on whitespace the way the term is.
+            kategori: (row.dataset.kategori ?? '').split('|').filter(Boolean),
+        }));
+
+        this.fetched = this.query;
 
         // The SOP table lives outside this component and steps aside while a
-        // search is running, so the query has to be readable from there. Set
-        // once here as well as watched: $watch does not fire for a q that
-        // arrived prefilled.
-        Alpine.store('finder').active = this.q.trim().length > 0;
+        // search is running, so whether anything is being asked has to be
+        // readable from there. Set once here as well as watched: $watch does not
+        // fire for controls that arrived prefilled.
+        Alpine.store('finder').active = this.active;
 
-        this.$watch('q', (value) => {
-            Alpine.store('finder').active = value.trim().length > 0;
-            this.schedule();
-        });
+        for (const field of ['q', 'sopCode', 'kategori']) {
+            this.$watch(field, () => {
+                Alpine.store('finder').active = this.active;
+                this.schedule();
+            });
+        }
+    },
+
+    /** Whether any of the three controls is asking something. */
+    get active() {
+        return this.q.trim() !== '' || this.sopCode !== '' || this.kategori !== '';
     },
 
     get terms() {
         return this.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     },
 
-    matches(haystack) {
-        return this.terms.every((term) => haystack.includes(term));
+    /**
+     * Filters first, then the term. Both filters are exact — they are picked
+     * from a list, and a Kode SOP that also matched by prefix would quietly
+     * include the revisions and codes filed beneath it.
+     */
+    matches(row) {
+        if (this.sopCode !== '' && row.sop !== this.sopCode) {
+            return false;
+        }
+
+        if (this.kategori !== '' && !row.kategori.includes(this.kategori)) {
+            return false;
+        }
+
+        return this.terms.every((term) => row.hay.includes(term));
+    },
+
+    /** The row's own element, read straight off it by x-show. */
+    matchesRow(el) {
+        return this.matches({
+            hay: el.dataset.hay,
+            sop: el.dataset.sop ?? '',
+            kategori: (el.dataset.kategori ?? '').split('|').filter(Boolean),
+        });
     },
 
     count() {
-        return this.hays.filter((haystack) => this.matches(haystack)).length;
+        return this.rows.filter((row) => this.matches(row)).length;
     },
 
     summary() {
@@ -508,6 +576,30 @@ Alpine.data('templateFinder', ({ term = '', url = '' } = {}) => ({
     },
 
     /**
+     * The three controls as the query string the server reads them from. One
+     * value, so "has this changed since the last fetch" stays one comparison
+     * however many controls there are.
+     */
+    get query() {
+        const params = new URLSearchParams();
+        const term = this.q.trim();
+
+        if (term !== '') {
+            params.set('q', term);
+        }
+
+        if (this.sopCode !== '') {
+            params.set('sop', this.sopCode);
+        }
+
+        if (this.kategori !== '') {
+            params.set('kategori', this.kategori);
+        }
+
+        return params.toString();
+    },
+
+    /**
      * Refetch the uploads half and swap it in.
      *
      * The markup comes from the same Blade partial the page rendered, through
@@ -515,24 +607,24 @@ Alpine.data('templateFinder', ({ term = '', url = '' } = {}) => ({
      * where to put it. Nothing about who may see what is decided here.
      */
     async search() {
-        const term = this.q.trim();
+        const query = this.query;
 
-        // An in-flight answer for an abandoned term must never land: it would
+        // An in-flight answer for an abandoned query must never land: it would
         // repaint the block behind the current one, or refill it after a clear
         // while x-show has it hidden.
         this.controller?.abort();
         this.controller = null;
 
-        if (term === this.fetched) {
+        if (query === this.fetched) {
             this.searching = false;
 
             return;
         }
 
-        // Nothing to ask on an empty box. The block is hidden either way, and
-        // '' is what the server answers for it — record it as fetched so
-        // retyping the previous term still counts as a change.
-        if (term === '') {
+        // Nothing to ask with every control empty. The block is hidden either
+        // way, and '' is what the server answers for it — record it as fetched
+        // so retyping the previous term still counts as a change.
+        if (query === '') {
             this.fetched = '';
             this.searching = false;
             this.replaceUrl('');
@@ -545,7 +637,7 @@ Alpine.data('templateFinder', ({ term = '', url = '' } = {}) => ({
         this.searching = true;
 
         try {
-            const response = await fetch(url + '?fragment=1&q=' + encodeURIComponent(term), {
+            const response = await fetch(url + '?fragment=1&' + query, {
                 headers: { Accept: 'text/html' },
                 signal: controller.signal,
             });
@@ -555,8 +647,8 @@ Alpine.data('templateFinder', ({ term = '', url = '' } = {}) => ({
             }
 
             this.$refs.records.innerHTML = await response.text();
-            this.fetched = term;
-            this.replaceUrl(term);
+            this.fetched = query;
+            this.replaceUrl(query);
         } catch (error) {
             // An abort is this component superseding itself, not a failure.
             // Anything else leaves the previous answer on screen: a blank block
@@ -576,18 +668,22 @@ Alpine.data('templateFinder', ({ term = '', url = '' } = {}) => ({
     },
 
     /**
-     * Keep the address bar on the term being shown, so a reload or a shared
-     * link answers what is on screen. replaceState, never push: a history entry
-     * per debounced keystroke would bury the page the user came from.
+     * Keep the address bar on what is being shown, so a reload or a shared link
+     * answers what is on screen — the filters included. replaceState, never
+     * push: a history entry per debounced keystroke would bury the page the
+     * user came from.
      */
-    replaceUrl(term) {
-        const next = term === '' ? url : url + '?q=' + encodeURIComponent(term);
+    replaceUrl(query) {
+        const next = query === '' ? url : url + '?' + query;
 
         window.history.replaceState(window.history.state, '', next);
     },
 
+    /** All three controls, not just the box: one button clears the screen. */
     clear() {
         this.q = '';
+        this.sopCode = '';
+        this.kategori = '';
         this.$el.querySelector('#finder')?.focus();
     },
 }));

@@ -71,7 +71,7 @@ class RecordLifecycleTest extends TestCase
                 'proyek' => 'Proyek Menara',
             ])
             ->assertRedirect(route('forms.show', $this->record->form))
-            ->assertSessionHas('status', 'Rekaman diperbarui.');
+            ->assertSessionHas('status', 'Arsip dokumen diperbarui.');
 
         $fresh = $this->record->fresh();
         $this->assertSame('Corrected title', $fresh->title);
@@ -90,7 +90,7 @@ class RecordLifecycleTest extends TestCase
         $this->assertDatabaseHas('activity_logs', [
             'action' => 'edit',
             'subject_type' => 'Record',
-            'description' => 'Mengubah rekaman "Corrected title"',
+            'description' => 'Mengubah arsip dokumen "Corrected title"',
         ]);
     }
 
@@ -115,7 +115,7 @@ class RecordLifecycleTest extends TestCase
         $this->actingAs($this->admin())
             ->delete(route('records.destroy', $this->record))
             ->assertRedirect(route('forms.show', $this->record->form))
-            ->assertSessionHas('status', 'Rekaman dihapus permanen.');
+            ->assertSessionHas('status', 'Arsip dokumen dihapus permanen.');
 
         $this->assertDatabaseMissing('records', ['id' => $this->record->id]);
         Storage::disk('local')->assertMissing($path);

@@ -29,7 +29,7 @@
             @csrf
             @method('DELETE')
             <button type="submit" class="text-sm text-red-700 hover:underline">Hapus akun ini</button>
-            <p class="mt-1 text-xs text-ink-600">Rekaman yang mereka unggah tetap ada di arsip, tanpa pemilik.</p>
+            <p class="mt-1 text-xs text-ink-600">Arsip dokumen yang mereka unggah tetap ada di arsip, tanpa pemilik.</p>
         </form>
     @endunless
 @endsection

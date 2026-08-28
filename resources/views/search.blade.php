@@ -2,11 +2,11 @@
 
 @section('title', 'Pencarian')
 @section('heading', 'Pencarian')
-@section('subheading', $term !== '' ? $results->total().' hasil untuk "'.$term.'"' : 'Mencari judul rekaman, nama berkas, nama formulir, nama SOP, dan kode.')
+@section('subheading', $term !== '' ? $results->total().' hasil untuk "'.$term.'"' : 'Mencari judul arsip dokumen, nama berkas, nama formulir, nama SOP, dan kode.')
 
 @section('content')
     @if ($term === '')
-        @include('partials.empty', ['message' => 'Halaman ini hanya menjawab lewat URL — gunakan kotak pencarian di Master List. PDF hasil pindai tidak memiliki lapisan teks, jadi pencarian mencakup detail rekaman, bukan isi berkasnya.'])
+        @include('partials.empty', ['message' => 'Halaman ini hanya menjawab lewat URL — gunakan kotak pencarian di Master List. PDF hasil pindai tidak memiliki lapisan teks, jadi pencarian mencakup detail arsip dokumen, bukan isi berkasnya.'])
     @elseif ($results->isEmpty())
         @include('partials.empty', ['message' => 'Tidak ada yang cocok dengan kata kunci itu.'])
     @else
@@ -14,7 +14,7 @@
             <table class="sheet min-w-full text-sm">
                 <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                     <tr>
-                        <th class="px-3 py-2">Tanggal Rekaman</th>
+                        <th class="px-3 py-2">Tanggal Arsip Dokumen</th>
                         <th class="px-3 py-2">Judul</th>
                         <th class="px-3 py-2">Formulir</th>
                         <th class="px-3 py-2">SOP</th>

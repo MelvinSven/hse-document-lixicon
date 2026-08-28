@@ -37,7 +37,7 @@ class FormTemplateTest extends TestCase
     {
         $this->uploadBlank(UploadedFile::fake()->create('attendance.docx', 60))
             ->assertRedirect()
-            ->assertSessionHas('status', "Formulir kosong diunggah untuk {$this->form->codeWithRevision()} sebagai Rev.3.");
+            ->assertSessionHas('status', "Formulir template diunggah untuk {$this->form->codeWithRevision()} sebagai Rev.3.");
     }
 
     public function test_an_excel_blank_is_accepted(): void
@@ -59,7 +59,7 @@ class FormTemplateTest extends TestCase
     {
         $this->uploadBlank(UploadedFile::fake()->image('photo.jpg'))
             ->assertSessionHasErrors([
-                'template' => 'Formulir kosong harus berupa berkas Word atau Excel (.doc, .docx, .xls, .xlsx).',
+                'template' => 'Formulir template harus berupa berkas Word atau Excel (.doc, .docx, .xls, .xlsx).',
             ]);
     }
 
@@ -124,11 +124,11 @@ class FormTemplateTest extends TestCase
         $this->uploadBlank(UploadedFile::fake()->create('v1.docx', 60));
 
         $this->uploadBlank(UploadedFile::fake()->create('v2.docx', 60))
-            ->assertSessionHas('status', "Formulir kosong diunggah untuk {$this->form->codeWithRevision()} sebagai Rev.4.");
+            ->assertSessionHas('status', "Formulir template diunggah untuk {$this->form->codeWithRevision()} sebagai Rev.4.");
 
         $this->assertDatabaseHas('activity_logs', [
             'action' => 'upload',
-            'description' => "Mengunggah formulir kosong v2.docx (Rev.4) untuk {$this->form->codeWithRevision()}",
+            'description' => "Mengunggah formulir template v2.docx (Rev.4) untuk {$this->form->codeWithRevision()}",
         ]);
     }
 
@@ -187,6 +187,59 @@ class FormTemplateTest extends TestCase
         ];
     }
 
+    /**
+     * Issuing a blank narrowed to full access on 2026-08-27
+     * (PRs/revision-2.md): a blank is the controlled document a whole
+     * department prints from, so Admin and HRD put one on file and nobody else.
+     */
+    public function test_a_department_role_cannot_upload_a_blank(): void
+    {
+        $member = $this->member([$this->form->sop->sop_code], 'hse');
+
+        $this->actingAs($member)
+            ->post(route('templates.store', $this->form), [
+                'template' => UploadedFile::fake()->create('attendance.docx', 60),
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('form_templates', 0);
+    }
+
+    /** The HRD shape: every document, no administration, and blanks included. */
+    public function test_a_full_access_role_can_upload_a_blank(): void
+    {
+        $this->actingAs($this->fullAccessMember())
+            ->post(route('templates.store', $this->form), [
+                'template' => UploadedFile::fake()->create('attendance.docx', 60),
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('form_templates', 1);
+    }
+
+    /** Reading one is unchanged: a granted department still prints from it. */
+    public function test_a_department_role_may_still_download_a_blank(): void
+    {
+        $template = FormTemplate::factory()->create(['form_id' => $this->form->id]);
+        Storage::disk('local')->put($template->file_path, 'x');
+
+        $this->actingAs($this->member([$this->form->sop->sop_code], 'hse'))
+            ->get(route('templates.download', $template))
+            ->assertOk();
+    }
+
+    /** And the button goes with the rule, on both screens that carry it. */
+    public function test_the_upload_button_is_hidden_from_a_department(): void
+    {
+        $member = $this->member([$this->form->sop->sop_code], 'hse');
+        $label = 'Unggah formulir template untuk '.$this->form->codeWithRevision();
+
+        $this->actingAs($member)->get(route('forms.show', $this->form))->assertOk()->assertDontSee($label);
+        $this->actingAs($member)->get(route('sops.show', $this->form->sop))->assertOk()->assertDontSee($label);
+
+        $this->actingAs($this->admin())->get(route('forms.show', $this->form))->assertOk()->assertSee($label);
+        $this->actingAs($this->admin())->get(route('sops.show', $this->form->sop))->assertOk()->assertSee($label);
+    }
 
     public function test_a_blank_downloads_as_an_attachment(): void
     {
@@ -222,7 +275,7 @@ class FormTemplateTest extends TestCase
         $this->actingAs($this->admin())
             ->delete(route('templates.destroy', $current))
             ->assertRedirect()
-            ->assertSessionHas('status', 'Formulir kosong v2.docx dihapus.');
+            ->assertSessionHas('status', 'Formulir template v2.docx dihapus.');
 
         Storage::disk('local')->assertMissing($path);
         $this->assertSame('v1.docx', $this->form->fresh()->currentTemplate->original_filename);

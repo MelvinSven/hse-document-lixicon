@@ -42,8 +42,166 @@ class TemplateFinderTest extends TestCase
         $this->actingAs($this->admin())
             ->get(route('sops.index'))
             ->assertOk()
-            ->assertSee('Cari kode SOP, nama formulir, nama unggahan', false)
+            ->assertSee('Cari nama formulir, nama SOP, nama unggahan', false)
             ->assertSee('templateFinder(', false);
+    }
+
+    /**
+     * Kode SOP and Kategori came out of the box on 2026-08-27. The box keeps
+     * the free-text half; these two are picked from what the archive holds.
+     */
+    public function test_the_two_filters_sit_beside_the_box(): void
+    {
+        Sop::factory()->create(['sop_code' => 'SOP-HSE-01']);
+        $this->member(['SOP-HSE-01'], 'hse');
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.index'))
+            ->assertOk()
+            ->assertSee('Semua Kode SOP')
+            ->assertSee('Semua Kategori')
+            ->assertSee('SOP-HSE-01')
+            // A real submit, always on screen: the box answers as you type and
+            // the selects on change, but a form with three controls and no
+            // button reads as broken (2026-08-27).
+            ->assertSee('<button type="submit"', false);
+    }
+
+    /**
+     * The button is the no-JS path as well as the visible one. Submitting the
+     * three controls as a plain GET has to answer exactly as the live path does.
+     */
+    public function test_submitting_the_form_answers_without_javascript(): void
+    {
+        $hse = Sop::factory()->create(['sop_code' => 'SOP-HSE-01', 'sop_name' => 'Emergency']);
+        $hrd = Sop::factory()->create(['sop_code' => 'SOP-HRD-01', 'sop_name' => 'Recruitment']);
+
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($hse, 'F-HSE-01.01', 'Drill Log')->id,
+            'title' => 'Laporan kebakaran',
+        ]);
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($hrd, 'F-HRD-01.01', 'Manpower Request')->id,
+            'title' => 'Laporan rekrutmen',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.index', ['q' => 'Laporan', 'sop' => 'SOP-HSE-01', 'kategori' => '']))
+            ->assertOk()
+            ->assertSee('Laporan kebakaran')
+            ->assertDontSee('Laporan rekrutmen');
+    }
+
+    /** Kategori is the grant matrix seen sideways, so it is an Admin control. */
+    public function test_the_kategori_filter_is_not_offered_to_a_department(): void
+    {
+        Sop::factory()->create(['sop_code' => 'SOP-HSE-01']);
+
+        $this->actingAs($this->member(['SOP-HSE-01'], 'hse'))
+            ->get(route('sops.index'))
+            ->assertOk()
+            ->assertSee('Semua Kode SOP')
+            ->assertDontSee('Semua Kategori');
+    }
+
+    /** Only codes this role may reach are offered — the list is a disclosure. */
+    public function test_the_kode_sop_filter_offers_only_reachable_codes(): void
+    {
+        Sop::factory()->create(['sop_code' => 'SOP-HSE-01']);
+        Sop::factory()->create(['sop_code' => 'SOP-PRC-01']);
+
+        $this->actingAs($this->member(['SOP-HSE-01'], 'hse'))
+            ->get(route('sops.index'))
+            ->assertOk()
+            ->assertSee('SOP-HSE-01')
+            ->assertDontSee('SOP-PRC-01');
+    }
+
+    /**
+     * A filter with an empty box is a question in its own right — the uploads
+     * half has to answer it rather than ask for a term.
+     */
+    public function test_the_kode_sop_filter_narrows_the_uploads_without_a_term(): void
+    {
+        $hse = Sop::factory()->create(['sop_code' => 'SOP-HSE-01', 'sop_name' => 'Emergency']);
+        $hrd = Sop::factory()->create(['sop_code' => 'SOP-HRD-01', 'sop_name' => 'Recruitment']);
+
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($hse, 'F-HSE-01.01', 'Drill Log')->id,
+            'title' => 'Fire drill June',
+        ]);
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($hrd, 'F-HRD-01.01', 'Manpower Request')->id,
+            'title' => 'Fire marshal intake',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.index', ['sop' => 'SOP-HSE-01']))
+            ->assertOk()
+            ->assertSee('Fire drill June')
+            ->assertDontSee('Fire marshal intake');
+    }
+
+    /** Exact, not a prefix: a code filter must not pull in what is filed under it. */
+    public function test_the_kode_sop_filter_matches_the_whole_code(): void
+    {
+        $one = Sop::factory()->create(['sop_code' => 'SOP-HSE-01']);
+        $two = Sop::factory()->create(['sop_code' => 'SOP-HSE-01-A']);
+
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($one, 'F-HSE-01.01', 'Drill Log')->id,
+            'title' => 'Catatan pertama',
+        ]);
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($two, 'F-HSE-01A.01', 'Drill Log A')->id,
+            'title' => 'Catatan kedua',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.index', ['sop' => 'SOP-HSE-01']))
+            ->assertOk()
+            ->assertSee('Catatan pertama')
+            ->assertDontSee('Catatan kedua');
+    }
+
+    /** Both controls narrow together rather than either answering alone. */
+    public function test_a_term_and_a_filter_narrow_together(): void
+    {
+        $hse = Sop::factory()->create(['sop_code' => 'SOP-HSE-01', 'sop_name' => 'Emergency']);
+        $hrd = Sop::factory()->create(['sop_code' => 'SOP-HRD-01', 'sop_name' => 'Recruitment']);
+
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($hse, 'F-HSE-01.01', 'Drill Log')->id,
+            'title' => 'Laporan kebakaran',
+        ]);
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($hrd, 'F-HRD-01.01', 'Manpower Request')->id,
+            'title' => 'Laporan rekrutmen',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.index', ['q' => 'Laporan', 'sop' => 'SOP-HSE-01']))
+            ->assertOk()
+            ->assertSee('Laporan kebakaran')
+            ->assertDontSee('Laporan rekrutmen');
+    }
+
+    /**
+     * A Kategori posted by someone who is not offered one resolves to no codes,
+     * and no codes must match nothing rather than everything.
+     */
+    public function test_a_kategori_from_a_department_matches_nothing(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HSE-01']);
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($sop, 'F-HSE-01.01', 'Drill Log')->id,
+            'title' => 'Laporan inspeksi',
+        ]);
+
+        $this->actingAs($this->member(['SOP-HSE-01'], 'hse'))
+            ->get(route('sops.index', ['kategori' => 'Hse']))
+            ->assertOk()
+            ->assertDontSee('Laporan inspeksi');
     }
 
     /** The header bar came out on 2026-08-26; this box replaced it. */
@@ -201,6 +359,10 @@ class TemplateFinderTest extends TestCase
         foreach (['f-hrd-03.02/rev.0', 'attendance form', 'sop-hrd-03', 'training', 'kehadiran.docx'] as $needle) {
             $this->assertStringContainsString($needle, $match[1]);
         }
+
+        // The two filters are equality questions and read their own attributes;
+        // only the free-text half reads the haystack above.
+        $this->assertStringContainsString('data-sop="SOP-HRD-03"', $html);
     }
 
     /**
@@ -243,11 +405,12 @@ class TemplateFinderTest extends TestCase
     }
 
     /** Nothing is fetched until something is typed. */
-    public function test_no_uploads_are_listed_without_a_term(): void
+    public function test_no_uploads_are_listed_without_a_term_or_a_filter(): void
     {
         $response = $this->actingAs($this->admin())->get(route('sops.index'))->assertOk();
 
         $this->assertSame('', $response->viewData('term'));
+        $this->assertFalse($response->viewData('asked'));
         $this->assertCount(0, $response->viewData('records'));
     }
 
@@ -314,12 +477,12 @@ class TemplateFinderTest extends TestCase
         $member = $this->member(['SOP-HSE-01'], 'accounting');
 
         $this->actingAs($this->admin())
-            ->get(route('sops.index', ['q' => 'Accounting', 'fragment' => 1]))
+            ->get(route('sops.index', ['kategori' => 'Accounting', 'fragment' => 1]))
             ->assertOk()
             ->assertSee('Laporan inspeksi');
 
         $this->actingAs($member)
-            ->get(route('sops.index', ['q' => 'Accounting', 'fragment' => 1]))
+            ->get(route('sops.index', ['kategori' => 'Accounting', 'fragment' => 1]))
             ->assertOk()
             ->assertDontSee('Laporan inspeksi');
     }
@@ -346,25 +509,39 @@ class TemplateFinderTest extends TestCase
     }
 
     /**
-     * Kategori is a role name, so searching one has to reach the uploads under
+     * Kategori is a role name, so picking one has to reach the uploads under
      * every SOP that role was granted — the Kategori column made the name
-     * visible, and this makes it searchable.
+     * visible, and the filter makes it a question.
+     *
+     * Named 'accounting' where its SOP is not, so the record reaches the page
+     * through the grant matrix or not at all: an 'hse' role over SOP-HSE-01
+     * would answer here even if the filter did nothing.
      */
     public function test_an_admin_finds_a_form_and_its_uploads_by_category(): void
     {
-        $sop = Sop::factory()->create(['sop_code' => 'SOP-HSE-01', 'sop_name' => 'Emergency']);
-        $form = $this->formWithBlank($sop, 'F-HSE-01.01', 'Drill Log');
-        Record::factory()->create(['form_id' => $form->id, 'title' => 'Fire drill June']);
-        $this->member(['SOP-HSE-01'], 'hse');
+        $hse = Sop::factory()->create(['sop_code' => 'SOP-HSE-01', 'sop_name' => 'Emergency']);
+        $prc = Sop::factory()->create(['sop_code' => 'SOP-PRC-01', 'sop_name' => 'Purchasing']);
+
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($hse, 'F-HSE-01.01', 'Drill Log')->id,
+            'title' => 'Fire drill June',
+        ]);
+        Record::factory()->create([
+            'form_id' => $this->formWithBlank($prc, 'F-PRC-01.01', 'Pesanan')->id,
+            'title' => 'Pesanan Juni',
+        ]);
+
+        $this->member(['SOP-HSE-01'], 'accounting');
 
         $response = $this->actingAs($this->admin())
-            ->get(route('sops.index', ['q' => 'Hse']))
+            ->get(route('sops.index', ['kategori' => 'Accounting']))
             ->assertOk()
-            ->assertSee('Fire drill June');
+            ->assertSee('Fire drill June')
+            ->assertDontSee('Pesanan Juni');
 
         // The form row is filtered in the browser, so what the server owes it is
-        // the role name in its haystack.
-        $this->assertStringContainsString('hse', $response->getContent());
+        // the role name on the row the filter reads.
+        $this->assertStringContainsString('data-kategori="Accounting"', $response->getContent());
     }
 
     /**

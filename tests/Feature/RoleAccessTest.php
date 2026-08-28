@@ -240,13 +240,13 @@ class RoleAccessTest extends TestCase
     }
 
     /**
-     * The master list is the controlled document register, and only an Admin
-     * changes what is on it — including SOPs the role can otherwise reach.
-     * Forms, blanks and records inside a granted SOP stay open to it.
+     * PRs/user-roles.md line 15: a department adds to the master list. The code
+     * it files is new to the archive, so the auto-grant that follows hands it
+     * back nothing it did not just write.
      */
-    public function test_a_role_cannot_add_an_sop(): void
+    public function test_a_role_may_add_an_sop_and_is_granted_it(): void
     {
-        $this->actingAs($this->financeUser)->get(route('sops.create'))->assertForbidden();
+        $this->actingAs($this->financeUser)->get(route('sops.create'))->assertOk();
 
         $this->actingAs($this->financeUser)
             ->post(route('sops.store'), [
@@ -254,9 +254,93 @@ class RoleAccessTest extends TestCase
                 'current_revision' => 'Rev.0',
                 'sop_name' => 'Something New',
             ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('sops', ['sop_code' => 'SOP-NEW-01']);
+
+        // Without the grant it would have filed a document it cannot open.
+        $this->assertDatabaseHas('role_sop_access', [
+            'role_id' => $this->financeUser->role_id,
+            'sop_code' => 'SOP-NEW-01',
+        ]);
+
+        $this->actingAs($this->financeUser)
+            ->get(route('sops.show', Sop::where('sop_code', 'SOP-NEW-01')->sole()))
+            ->assertOk();
+    }
+
+    /**
+     * The code-namespace guard, and the whole reason the auto-grant above is not
+     * an escalation: SOP-HSE-01 already exists at Rev.0 and Finance cannot reach
+     * it, so Finance cannot file Rev.9 of it, collect the grant on the code, and
+     * walk into the real HSE document. See SPEC.md §11.
+     */
+    public function test_a_role_cannot_file_an_sop_under_a_code_it_does_not_hold(): void
+    {
+        $this->actingAs($this->financeUser)
+            ->post(route('sops.store'), [
+                'sop_code' => 'SOP-HSE-01',
+                'current_revision' => 'Rev.9',
+                'sop_name' => 'Not Really Emergency Preparedness',
+            ])
+            ->assertSessionHasErrors('sop_code');
+
+        $this->assertDatabaseMissing('sops', ['current_revision' => 'Rev.9']);
+        $this->assertDatabaseMissing('role_sop_access', [
+            'role_id' => $this->financeUser->role_id,
+            'sop_code' => 'SOP-HSE-01',
+        ]);
+
+        $this->actingAs($this->financeUser)->get(route('sops.show', $this->hse))->assertForbidden();
+    }
+
+    /** A code the role already holds is its own document, reissued. */
+    public function test_a_role_may_reissue_an_sop_it_holds_at_a_new_revision(): void
+    {
+        $this->actingAs($this->financeUser)
+            ->post(route('sops.store'), [
+                'sop_code' => 'SOP-ABMS-01',
+                'current_revision' => 'Rev.1',
+                'sop_name' => 'Due Diligence',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(2, Sop::where('sop_code', 'SOP-ABMS-01')->count());
+    }
+
+    /** A nullable role_id fails closed here as it does everywhere else. */
+    public function test_a_user_without_a_role_cannot_add_an_sop(): void
+    {
+        $stray = User::factory()->create(['role_id' => null]);
+
+        $this->actingAs($stray)->get(route('sops.create'))->assertForbidden();
+
+        $this->actingAs($stray)
+            ->post(route('sops.store'), [
+                'sop_code' => 'SOP-STRAY-01',
+                'current_revision' => 'Rev.0',
+                'sop_name' => 'Filed By Nobody',
+            ])
             ->assertForbidden();
 
-        $this->assertDatabaseMissing('sops', ['sop_code' => 'SOP-NEW-01']);
+        $this->assertDatabaseMissing('sops', ['sop_code' => 'SOP-STRAY-01']);
+    }
+
+    /**
+     * A full-access role reaches every code by bypass, so granting it one would
+     * only put its name in the Kategori column, which reports grants.
+     */
+    public function test_an_sop_filed_by_a_full_access_role_is_not_granted(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('sops.store'), [
+                'sop_code' => 'SOP-ADM-01',
+                'current_revision' => 'Rev.0',
+                'sop_name' => 'Filed By The Admin',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('role_sop_access', ['sop_code' => 'SOP-ADM-01']);
     }
 
     /** Every other 403 case is out of scope. This one is inside the grant. */
@@ -279,7 +363,7 @@ class RoleAccessTest extends TestCase
         $this->assertSame('Due Diligence', $this->finance->fresh()->sop_name);
     }
 
-    public function test_a_role_is_not_offered_the_sop_write_actions(): void
+    public function test_a_role_is_offered_add_but_not_edit_or_delete(): void
     {
         // Asserted on the buttons' labels, not on route('sops.destroy'): that
         // URL is identical to sops.show and only the verb tells them apart.
@@ -287,7 +371,7 @@ class RoleAccessTest extends TestCase
         $delete = 'Hapus '.$this->finance->codeWithRevision();
 
         $this->actingAs($this->financeUser)->get(route('sops.index'))->assertOk()
-            ->assertDontSee(route('sops.create'), false)
+            ->assertSee(route('sops.create'), false)
             ->assertDontSee($edit)
             ->assertDontSee($delete)
             // The whole column goes, header included — an empty Actions column
@@ -312,9 +396,11 @@ class RoleAccessTest extends TestCase
     {
         $this->formUnder($this->finance, 'F-ABMS-01.01');
 
-        // Four for a department, six for the Admin: Aksi and Kategori are
-        // each an extra column, and only the Admin gets both.
-        foreach ([[$this->financeUser, 4], [$this->admin, 6]] as [$user, $expected]) {
+        // Five for a department, seven for the Admin: Aksi and Kategori are
+        // each an extra column, and only the Admin gets both. Dokumen SOP is
+        // in both counts — the download is offered to every role that can see
+        // the row (2026-08-27).
+        foreach ([[$this->financeUser, 5], [$this->admin, 7]] as [$user, $expected]) {
             $html = $this->actingAs($user)->get(route('sops.index'))->getContent();
 
             $table = strstr($html, '<th class="px-3 py-2">Kode SOP</th>');

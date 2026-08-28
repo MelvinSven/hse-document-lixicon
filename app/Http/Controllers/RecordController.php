@@ -177,9 +177,9 @@ class RecordController extends Controller
         ]);
 
         $record->update($validated);
-        ActivityLog::record('edit', $record, "Mengubah rekaman \"{$record->title}\"");
+        ActivityLog::record('edit', $record, "Mengubah arsip dokumen \"{$record->title}\"");
 
-        return redirect()->route('forms.show', $record->form)->with('status', 'Rekaman diperbarui.');
+        return redirect()->route('forms.show', $record->form)->with('status', 'Arsip dokumen diperbarui.');
     }
 
     /**
@@ -196,6 +196,6 @@ class RecordController extends Controller
         Storage::disk('local')->delete($record->file_path);
         $record->delete();
 
-        return redirect()->route('forms.show', $form)->with('status', 'Rekaman dihapus permanen.');
+        return redirect()->route('forms.show', $form)->with('status', 'Arsip dokumen dihapus permanen.');
     }
 }

@@ -1,0 +1,167 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+Laravel 12 records archive for PT Lixicon Indonesia: completed, signed, scanned ISO
+forms organised as **SOP → Form → Record**, with per-role SOP access and metadata
+search. Blade + Alpine 3 + Tailwind 4 (Vite). No API, no SPA, no queue workers in use.
+
+**`SPEC.md` is authoritative for behaviour.** Read §7 (assumptions), §8 (known
+exposure), §9 (deliberately excluded) and §11 (reversals) before changing or
+"fixing" anything that looks wrong — several apparent bugs are recorded decisions.
+`README.md` covers setup, accounts and the test-suite map. `PRs/user-roles.md` is
+the roles brief.
+
+## Commands
+
+```bash
+composer dev            # serve + queue + pail + vite together
+php artisan serve       # http://127.0.0.1:8000
+npm run dev             # only while changing CSS or JS
+vendor/bin/pint         # format (Laravel preset, no pint.json)
+
+php artisan test                             # everything
+php artisan test --filter=RoleAccessTest     # one suite
+php artisan test --filter=test_method_name   # one test
+
+php artisan migrate --seed                   # schema + SOP catalogue
+php artisan db:seed --class="Database\Seeders\UserSeeder"   # rotate passwords only
+php artisan catalogue:import inject-data.md --dry-run       # TSV SOP/form catalogue
+```
+
+MySQL is not a Windows service here — start it from the **XAMPP Control Panel**
+before `php artisan serve`. `php artisan db:show` errors under MariaDB (queries a
+MySQL-only `performance_schema` table); the connection is fine.
+
+Tests run on SQLite in memory (`phpunit.xml`) with `Storage::fake('local')` — no
+database or disk setup, and nothing local is touched.
+
+## Authorization — the part to get right
+
+Four layers, and they are not interchangeable:
+
+1. **`Gate::before` in `AppServiceProvider`** — a role with `has_full_access`
+   (or `is_admin`) bypasses every policy. It **must return `null`**, never
+   `false`, for everyone else: a `false` there is a verdict that denies every
+   gate before any policy runs.
+2. **The `administer` gate is deliberately excluded from that bypass.** Full
+   access is about *documents*; `administer` (accounts, grant matrix, activity
+   log) is Admin only. That split is the whole point of the two flags —
+   `User::isAdmin()` vs `User::hasFullAccess()`.
+3. **Policies** (`app/Policies/`) answer per-object reads/writes via
+   `User::canAccessSopCode()`. Two of them carry a flat `false`, which means
+   "everyone without full access" — those roles never reach the method:
+   - `SopPolicy::create` is open to any user with a role — every department adds
+     to the master list (2026-08-27) — while `update`/`delete` are the flat
+     `false`, so only full-access roles change a row already on it. Two guards in
+     `SopController` make the open half safe: `grantCreator` (else a role files
+     an SOP it cannot then see) and `unclaimedCode` (else a role files
+     `SOP-HSE-01 / Rev.9`, collects the auto-grant on the code, and walks into
+     every real HSE revision, form and record).
+   - `FormTemplatePolicy::create` is the other (2026-08-27): only Admin and HRD
+     issue a blank. `view` and `delete` still follow the SOP, so a granted
+     department downloads — and can still delete — a blank it may not replace.
+   - `SopDocumentPolicy` (2026-08-27) carries the flat `false` on **both**
+     `create` and `delete` — Admin and HRD file the procedure and unfile it —
+     while `view` follows the SOP so every granted department downloads it.
+     Deliberately not a copy of the blank's shape; see its docblock.
+
+   Read both docblocks before touching either.
+4. **`scopeVisibleTo(?User)` on `Sop`, `Form`, `Record`** narrows *listings*.
+   Scoped comboboxes and payloads are presentation only — the policy on the
+   `store`/`update` route is what actually holds, because ids come straight from
+   the client.
+
+Grants live on the **role**, not the user, and key on the **`sop_code` string**
+(`role_sop_access`), not an FK — so a grant covers a whole code family across all
+its revisions. `Role::sopCodes()` re-queries every call on purpose: grants change
+mid-request (SopController grants on create, cascades on rename) and a cached list
+would answer with stale truth.
+
+`Record::scopeMatching()` keeps its whole term inside **one nested `where`**. It is
+called beside `visibleTo()`; a bare `->orWhere(...)` at the same level would leak
+the entire archive to any role. Both `/search` and the master-list finder run this
+one definition so the two screens cannot disagree about a term.
+
+## Domain rules that are not obvious
+
+- **Uploaded files** go to the Laravel `local` disk (`storage/app/private`), never
+  web-accessible. **Never run `php artisan storage:link` against it** — employee
+  evaluations would be readable by URL. Every read goes through an authenticated
+  route (`records.view`, `records.download`, `templates.download`).
+- **Records are hard-deleted**, file and row together, and deletions are *not*
+  logged. Both are recorded decisions (SPEC.md §8). Do not soften either without
+  changing the spec first.
+- **`ActivityLog::record()` logs uploads and edits only.** Descriptions are
+  Indonesian, written at the call site.
+- **An SOP document is the procedure itself** — the signed PDF a master-list row
+  stands for, distinct from the blank (Word/Excel, printed and filled in) and
+  from a record (that blank, filled in and scanned back). Uploaded from a panel
+  above the form list on `sops/show`, downloaded from there or from the master
+  list's own column. Every upload is kept and the newest is offered, as with a
+  blank — but the **revision does not advance**: an SOP carries its revision in a
+  column and is unique on `(sop_code, current_revision)`, so a new edition of the
+  procedure is a new `sops` row and a re-upload is a correction of the file. Each
+  row is stamped with `$sop->current_revision` as it stood.
+- **A blank template is never overwritten**, and since 2026-08-27 only a
+  full-access role uploads one at all. Each upload is a new `form_templates`
+  row stamped with `FormTemplate::nextRevision()` of the newest on file; only the
+  trailing number moves, padding and prefix preserved, and a revision with no
+  digits is copied forward untouched. The form's own `current_revision`
+  deliberately does **not** advance — form codes are unique per
+  `(sop_id, form_code, current_revision)` and moving it could collide with a
+  sister row the archive holds on purpose.
+- **Uploads post one file per request** (`records.store` returns JSON). The Alpine
+  `uploader` component in `resources/js/app.js` drives the batch so a 40-scan
+  upload never depends on `max_file_uploads`/`post_max_size` and each file reports
+  its own result. Raw `File` handles are kept outside Alpine's reactive state —
+  a Proxy-wrapped `File` fails `FormData`'s brand check.
+- PDF only for records, 20 MB ceiling, no future `record_date`; Word/Excel only
+  for templates.
+
+## UI conventions
+
+- **The interface is Indonesian** — all user-facing strings, flash messages and
+  nav labels (`config/app.php` locale `id`, `lang/id/`). SPEC.md §4 "Language"
+  still says English and is stale on this point. Code, comments, identifiers and
+  commit messages stay English.
+- **One hue means one thing everywhere**: blue SOP, violet form, green record,
+  amber activity log, rose account, cyan grant; dashboard has no hue on purpose.
+  Tokens and reasoning live in `resources/css/app.css`; the route→area map is the
+  `$areas` array in `resources/views/layouts/app.blade.php`, read by both the nav
+  bar and the heading badge. Hues belong to **icons and their chips only** —
+  buttons, links, table headers and flash colours keep `--color-accent`.
+- Tailwind class names in Blade/PHP must be **written out in full**, never
+  composed (`"text-{$hue}-600"` is invisible to the scanner).
+- Every glyph lives in `resources/views/partials/icon.blade.php` — one file, one
+  meaning per icon.
+- `partials/action-upload.blade.php` is the one single-file upload control
+  (`$name`, `$accept`, `$component`). `$component` names the Alpine drop handler
+  — `templateDrop` or `documentDrop`, both built by the `fileDrop` factory in
+  `app.js`. One handler per accepted set, because the refusal message has to name
+  the right types and the drop has to fill the right input when two upload forms
+  share a page.
+- `.sheet` is the spreadsheet grid the whole archive is read through; it is
+  deliberately left out of the colour system.
+- **The master list finder is one box and two filters** (`sops/_finder`, the
+  `templateFinder` Alpine component). The box is a substring question over the
+  form rows' `data-hay`; Kode SOP and Kategori are equality questions over
+  `data-sop` and `data-kategori`. All three narrow the server-queried uploads
+  half too, through the `?fragment=1` query — keep the two halves reading the
+  same three parameters or the screen answers itself twice.
+
+## Tests
+
+One Feature suite per area (`tests/Feature/`); `README.md` maps suite → coverage.
+`tests/TestCase.php` provides the three account shapes — use them rather than
+hand-rolling roles:
+
+- `admin()` — full document access **and** `administer`
+- `fullAccessMember()` — every document, administers nothing (the HRD shape)
+- `member([...sopCodes])` — a department role granted specific codes
+
+They `updateOrCreate` the role because migrations already insert an `admin` role
+on that slug. Every named route but Laravel's two internal `storage.local` ones is
+exercised; keep it that way when adding routes.

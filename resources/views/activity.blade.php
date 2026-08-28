@@ -2,42 +2,74 @@
 
 @section('title', 'Aktivitas')
 @section('heading', 'Aktivitas')
-@section('subheading', 'Unggahan dan perubahan. Penghapusan tidak dicatat — lihat SPEC.md §8.')
+@section('subheading', 'Unggahan dan perubahan.')
 
 @section('content')
-    @if ($entries->isEmpty())
-        @include('partials.empty', ['message' => 'Belum ada aktivitas yang tercatat.'])
-    @else
-        {{-- Ids come from here rather than from the DOM: the page already knows
-             which rows it drew. Strings, because that is what a checkbox value
-             is, and x-model compares them as it finds them. --}}
-        <div x-data="activityBulk(@js($entries->pluck('id')->map(fn ($id) => (string) $id)->all()))">
-            {{-- Outside the table, deliberately. The cells carry their own per-row
-                 delete forms, so a form wrapped around the table would be a
-                 nested form; the checkboxes reach this one by id instead. --}}
-            <form id="activity-bulk" method="POST" action="{{ route('activity.destroyMany') }}"
-                  x-on:submit="confirmDelete($event)">
-                @csrf
-                @method('DELETE')
+    {{-- Ids come from here rather than from the DOM: the page already knows
+         which rows it drew. Strings, because that is what a checkbox value is,
+         and x-model compares them as it finds them.
+
+         Wraps the whole screen rather than just the table, so the delete
+         toolbar can share a row with the date picker (2026-08-27) and still sit
+         inside the component the checkboxes below it drive. Empty on a page
+         with no rows, which is what the toolbar hangs on. --}}
+    <div x-data="activityBulk(@js($entries->pluck('id')->map(fn ($id) => (string) $id)->all()))">
+        {{-- Outside the table, deliberately. The cells carry their own per-row
+             delete forms, so a form wrapped around the table would be a nested
+             form; the checkboxes reach this one by id instead. Closed here,
+             before anything else opens, which is what ActivityLogTest pins. --}}
+        <form id="activity-bulk" method="POST" action="{{ route('activity.destroyMany') }}"
+              x-on:submit="confirmDelete($event)">
+            @csrf
+            @method('DELETE')
+        </form>
+
+        {{-- One row: the bulk controls on the left, the date picker pushed right
+             by ml-auto. items-end is what lines the two up — the picker carries a
+             label above its field, so aligning tops would leave the delete button
+             floating above the input it sits beside. --}}
+        <div class="mb-4 flex flex-wrap items-end gap-3">
+            @if ($entries->isNotEmpty())
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="submit" form="activity-bulk" :disabled="! selected.length"
+                            class="rounded-md bg-red-700 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-40">
+                        <span x-text="selected.length ? 'Hapus ' + selected.length + ' terpilih' : 'Hapus terpilih'"></span>
+                    </button>
+
+                    <p class="text-xs text-ink-600">
+                        <span x-text="selected.length"></span> dari {{ $entries->count() }} entri di halaman ini dipilih
+                        @if ($entries->hasPages())
+                            <span class="text-ink-400">· {{ $entries->total() }} entri seluruhnya</span>
+                        @endif
+                    </p>
+                </div>
+            @endif
+
+            {{-- Rendered whether or not there are rows: filtering to a quiet day
+                 must leave the control that got you there on screen, or the only
+                 way back is the browser's back button. ml-auto rather than
+                 justify-between, so it stays right with nothing beside it. --}}
+            <form method="GET" action="{{ route('activity') }}" class="ml-auto flex flex-wrap items-end gap-3">
+                <div>
+                    <label for="tanggal" class="block text-xs font-medium text-ink-600">Tanggal</label>
+                    <input id="tanggal" name="tanggal" type="date" value="{{ $date }}" max="{{ now()->toDateString() }}"
+                           class="tnum mt-1 rounded-md border border-ink-200 bg-white px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+                </div>
+                <button type="submit" class="rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Terapkan</button>
+                @if ($date !== '')
+                    <a href="{{ route('activity') }}" class="rounded-md border border-ink-200 bg-white px-3 py-2 text-sm text-ink-600 transition hover:bg-ink-50 hover:text-ink-900">Bersihkan</a>
+                @endif
+                @error('tanggal')
+                    <p class="w-full text-right text-xs text-red-700">{{ $message }}</p>
+                @enderror
             </form>
+        </div>
 
-            <div class="mb-3 flex flex-wrap items-center gap-3">
-                <button type="submit" form="activity-bulk" :disabled="! selected.length"
-                        class="rounded-md bg-red-700 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-40">
-                    <span x-text="selected.length ? 'Hapus ' + selected.length + ' terpilih' : 'Hapus terpilih'"></span>
-                </button>
-
-                {{-- Says what the header tick box actually covers. The log
-                     paginates at 50, and a "semua" that quietly meant every page
-                     would be a trapdoor rather than a checkbox. --}}
-                <p class="text-xs text-ink-600">
-                    <span x-text="selected.length"></span> dari {{ $entries->count() }} entri di halaman ini dipilih
-                    @if ($entries->hasPages())
-                        <span class="text-ink-400">· {{ $entries->total() }} entri seluruhnya</span>
-                    @endif
-                </p>
-            </div>
-
+        @if ($entries->isEmpty())
+            @include('partials.empty', ['message' => $date === ''
+                ? 'Belum ada aktivitas yang tercatat.'
+                : 'Tidak ada aktivitas pada tanggal itu.'])
+        @else
             <div class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
                 <table class="sheet min-w-full text-sm">
                     <thead class="text-left text-xs font-semibold uppercase tracking-wide">
@@ -92,8 +124,8 @@
                     </tbody>
                 </table>
             </div>
-        </div>
 
-        <div class="mt-4">{{ $entries->links() }}</div>
-    @endif
+            <div class="mt-4">{{ $entries->links() }}</div>
+        @endif
+    </div>
 @endsection

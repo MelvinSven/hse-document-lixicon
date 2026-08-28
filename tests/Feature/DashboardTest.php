@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ActivityLog;
 use App\Models\Form;
+use App\Models\FormTemplate;
 use App\Models\Record;
 use App\Models\Sop;
 use App\Models\User;
@@ -149,6 +150,92 @@ class DashboardTest extends TestCase
 
         $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('Butuh bantuan?');
         $this->actingAs($user)->get(route('sops.index'))->assertOk()->assertDontSee('Butuh bantuan?');
+    }
+
+    /** Both panels cut to five rows on 2026-08-27. */
+    public function test_the_recent_panels_stop_at_five_rows(): void
+    {
+        $this->sopWithRecords('SOP-HSE-01', 9);
+
+        for ($i = 0; $i < 9; $i++) {
+            ActivityLog::create([
+                'action' => 'upload',
+                'subject_type' => 'Record',
+                'subject_id' => 1,
+                'description' => 'Entri '.$i,
+            ]);
+        }
+
+        $response = $this->actingAs($this->admin())->get(route('dashboard'))->assertOk();
+
+        $this->assertCount(5, $response->viewData('recentRecords'));
+        $this->assertCount(5, $response->viewData('activity'));
+    }
+
+    /**
+     * Filing is what /unggahan is for, and the navigation bar already carries
+     * it. The panel reports (2026-08-27).
+     */
+    public function test_the_uploads_panel_carries_no_upload_button(): void
+    {
+        $this->sopWithRecords('SOP-HSE-01', 1);
+
+        $this->actingAs($this->admin())
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('Unggah arsip dokumen');
+    }
+
+    /**
+     * The form the scan was filed against, linked to its own page — where the
+     * rest of what was filed under it is listed, and where its blank sits. The
+     * column carried the blank itself until 2026-08-27.
+     */
+    public function test_the_uploads_panel_links_to_the_form_the_scan_was_filed_against(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HSE-01']);
+        $form = Form::factory()->for($sop)->create([
+            'form_code' => 'F-HSE-01.01',
+            'form_name' => 'Laporan Inspeksi',
+        ]);
+        Record::factory()->for($form)->create(['title' => 'Laporan HSE']);
+
+        $this->actingAs($this->admin())
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(route('forms.show', $form), false)
+            ->assertSee('Laporan Inspeksi')
+            ->assertSee($form->codeWithRevision());
+    }
+
+    /**
+     * The blank is no longer on this panel, and the download route with it —
+     * the form page is where it belongs.
+     */
+    public function test_the_uploads_panel_no_longer_carries_the_blank(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HSE-01']);
+        $form = Form::factory()->for($sop)->create(['form_code' => 'F-HSE-01.01']);
+        $template = FormTemplate::factory()->create(['form_id' => $form->id, 'original_filename' => 'kehadiran.docx']);
+        Record::factory()->for($form)->create(['title' => 'Laporan HSE']);
+
+        $this->actingAs($this->admin())
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('kehadiran.docx')
+            ->assertDontSee(route('templates.download', $template), false);
+    }
+
+    /** Said once, in the Formulir column, rather than twice. */
+    public function test_the_form_code_is_not_repeated_under_the_title(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HSE-01']);
+        $form = Form::factory()->for($sop)->create(['form_code' => 'F-HSE-01.01']);
+        Record::factory()->for($form)->create(['title' => 'Laporan HSE']);
+
+        $content = $this->actingAs($this->admin())->get(route('dashboard'))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($content, $form->codeWithRevision()));
     }
 
     public function test_the_dashboard_is_behind_authentication(): void

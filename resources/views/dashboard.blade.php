@@ -4,45 +4,61 @@
 @section('heading', 'Dashboard')
 @section('subheading', 'Ringkasan arsip yang dapat Anda akses · '.now()->translatedFormat('l, d F Y'))
 
-@section('actions')
-    <a href="{{ route('records.index') }}" class="rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Unggah rekaman</a>
-@endsection
+
 
 @section('content')
     {{-- Every figure below is scoped by the same visibleTo() the listings use.
          A count is a disclosure: an archive-wide total on a department's screen
          would say how much another department has filed. --}}
+    {{-- Each tile wears the hue of the thing it counts, the same one its
+         navigation link and page heading wear — see layouts/app.blade.php. The
+         two record tiles share green on purpose: they count the same thing, and
+         a fourth colour here would say they were four different subjects. The
+         glyph is what tells them apart. --}}
     @php($tiles = [
         [
             'label' => 'Total SOP',
             'value' => $sopCount,
             'hint' => 'Setiap revisi dihitung terpisah',
+            'icon' => 'register',
+            'chip' => 'bg-sop-600',
         ],
         [
-            'label' => 'Total formulir',
+            'label' => 'Total Formulir',
             'value' => $formCount,
             'hint' => 'Di seluruh SOP yang dapat Anda akses',
+            'icon' => 'form',
+            'chip' => 'bg-form-600',
         ],
         [
-            'label' => 'Total rekaman terarsip',
+            'label' => 'Total Arsip Dokumen',
             'value' => $recordCount,
             'hint' => $storageUsed.' terpakai',
+            'icon' => 'archive',
+            'chip' => 'bg-record-600',
         ],
         [
-            'label' => 'Rekaman bulan ini',
+            'label' => 'Arsip Dokumen Bulan Ini',
             'value' => $recordsThisMonth,
             'hint' => 'Diunggah selama '.now()->translatedFormat('F Y'),
+            'icon' => 'calendar',
+            'chip' => 'bg-record-600',
         ],
     ])
 
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ($tiles as $tile)
-            {{-- Proportional figures, deliberately not .tnum: tabular widths make
-                 a three-digit number look loose at this size. Tabular stays in
-                 the tables, where digits have to line up down a column. --}}
             <div class="rounded-lg border border-ink-200 bg-white px-4 py-3.5">
-                <p class="text-xs font-medium text-ink-600">{{ $tile['label'] }}</p>
-                <p class="mt-1 text-3xl font-semibold tracking-tight text-ink-900">{{ number_format($tile['value'], 0, ',', '.') }}</p>
+                <div class="flex justify-between">
+                    <p class="text-lg font-medium text-black">{{ $tile['label'] }}</p>
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white {{ $tile['chip'] }}">
+                        @include('partials.icon', ['name' => $tile['icon'], 'class' => 'h-6 w-6'])
+                    </span>
+                </div>
+                {{-- Proportional figures, deliberately not .tnum: tabular widths
+                     make a three-digit number look loose at this size. Tabular
+                     stays in the tables, where digits line up down a column. --}}
+                <p class=" text-3xl font-semibold tracking-tight text-ink-900">{{ number_format($tile['value'], 0, ',', '.') }}</p>
                 <p class="mt-1 text-xs text-ink-400">{{ $tile['hint'] }}</p>
             </div>
         @endforeach
@@ -50,15 +66,21 @@
 
     <div class="mt-6 overflow-hidden rounded-lg border border-ink-200 bg-white">
         <div class="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-3">
-            <div>
-                <h2 class="text-sm font-semibold text-ink-900">Unggahan terbaru</h2>
-                <p class="mt-0.5 text-xs text-ink-600">Rekaman yang terakhir masuk ke arsip.</p>
+            <div class="flex items-center gap-2.5">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-record-600 text-white">
+                    @include('partials.icon', ['name' => 'upload', 'class' => 'h-[18px] w-[18px]'])
+                </span>
+                <div>
+                    <h2 class="text-sm font-semibold text-ink-900">Unggahan terbaru</h2>
+                    <p class="mt-0.5 text-xs text-ink-600">Arsip dokumen yang terakhir masuk.</p>
+                </div>
             </div>
-            <a href="{{ route('records.index') }}" class="shrink-0 text-xs font-medium text-accent hover:underline">Unggah &rarr;</a>
+            {{-- No action button here. Filing is what /unggahan is for, and the
+                 navigation bar already carries it; this panel reports. --}}
         </div>
 
         @if ($recentRecords->isEmpty())
-            <p class="px-4 py-10 text-center text-sm text-ink-600">Belum ada rekaman yang diunggah.</p>
+            <p class="px-4 py-10 text-center text-sm text-ink-600">Belum ada arsip dokumen yang diunggah.</p>
         @else
             <div class="overflow-x-auto">
                 <table class="sheet min-w-full text-sm">
@@ -66,6 +88,7 @@
                         <tr>
                             <th class="px-3 py-2">Judul</th>
                             <th class="px-3 py-2">SOP</th>
+                            <th class="px-3 py-2">Formulir</th>
                             <th class="px-3 py-2">Oleh</th>
                             <th class="px-3 py-2">Diunggah</th>
                         </tr>
@@ -76,10 +99,22 @@
                                 <td class="px-3 py-2">
                                     <a href="{{ route('records.view', $record) }}" target="_blank" rel="noopener"
                                        class="font-medium hover:text-accent hover:underline">{{ $record->title }}</a>
-                                    <span class="block font-mono text-xs text-ink-400">{{ $record->form->codeWithRevision() }}</span>
                                 </td>
                                 <td class="px-3 py-2">
                                     <a href="{{ route('sops.show', $record->form->sop) }}" class="hover:text-accent hover:underline">{{ $record->form->sop->sop_name }}</a>
+                                </td>
+                                {{-- The form this scan was filed against, linked to
+                                     its own page — where the rest of what was filed
+                                     under it is listed, and where its blank sits
+                                     (2026-08-27). The blank itself was here first;
+                                     the page it lives on is the more useful answer,
+                                     and it carried the record's form code twice.
+
+                                     Which is why the code came out from under Judul:
+                                     this column says it, once. --}}
+                                <td class="px-3 py-2">
+                                    <a href="{{ route('forms.show', $record->form) }}" class="hover:text-accent hover:underline">{{ $record->form->form_name }}</a>
+                                    <span class="block font-mono text-xs text-ink-400">{{ $record->form->codeWithRevision() }}</span>
                                 </td>
                                 <td class="px-3 py-2 whitespace-nowrap text-ink-600">{{ $record->uploader?->name ?? 'tidak diketahui' }}</td>
                                 <td class="tnum px-3 py-2 whitespace-nowrap text-ink-600">{{ $record->created_at->translatedFormat('d M Y H:i') }}</td>
@@ -97,9 +132,14 @@
     @if (! is_null($activity))
         <div class="mt-6 overflow-hidden rounded-lg border border-ink-200 bg-white">
             <div class="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-3">
-                <div>
-                    <h2 class="text-sm font-semibold text-ink-900">Aktivitas terbaru</h2>
-                    <p class="mt-0.5 text-xs text-ink-600">Unggahan dan perubahan. Penghapusan tidak dicatat — lihat SPEC.md §8.</p>
+                <div class="flex items-center gap-2.5">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-log-600 text-white">
+                        @include('partials.icon', ['name' => 'clock', 'class' => 'h-[18px] w-[18px]'])
+                    </span>
+                    <div>
+                        <h2 class="text-sm font-semibold text-ink-900">Aktivitas terbaru</h2>
+                        <p class="mt-0.5 text-xs text-ink-600">Unggahan dan perubahan. Penghapusan tidak dicatat — lihat SPEC.md §8.</p>
+                    </div>
                 </div>
                 <a href="{{ route('activity') }}" class="shrink-0 text-xs font-medium text-accent hover:underline">Lihat semua &rarr;</a>
             </div>
@@ -142,11 +182,11 @@
          panels above reads as more of them. Tinted one step below the page keeps
          it legible without competing with them. --}}
     <div class="mt-8 flex items-start gap-3 rounded-lg border border-ink-200 bg-ink-50 px-4 py-3.5">
-        <svg class="mt-px h-5 w-5 shrink-0 text-accent" fill="none" viewBox="0 0 24 24"
-             stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z"/>
-        </svg>
+        {{-- Help is not an area of the archive, so it keeps the accent rather
+             than borrowing a hue that means something else. --}}
+        <span class="mt-px shrink-0 text-accent">
+            @include('partials.icon', ['name' => 'help'])
+        </span>
         <p class="text-sm text-ink-600">
             {{-- One emphasis, on the question. Bolding IT Support as well left
                  the line reading in patches. --}}

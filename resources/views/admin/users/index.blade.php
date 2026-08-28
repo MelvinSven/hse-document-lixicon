@@ -13,8 +13,11 @@
     <div class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
         <table class="sheet min-w-full text-sm">
             <thead class="text-left text-xs font-semibold uppercase tracking-wide">
+                {{-- No Nama column. Accounts are departmental, so a name is
+                     the department's and Peran already says which (2026-08-27).
+                     The field itself stays: it is what the archive attributes an
+                     upload and a log entry to. --}}
                 <tr>
-                    <th class="px-3 py-2">Nama</th>
                     <th class="px-3 py-2">Nama Pengguna</th>
                     <th class="px-3 py-2">Peran</th>
                     <th class="px-3 py-2">Aksi</th>
@@ -23,8 +26,7 @@
             <tbody>
                 @foreach ($users as $user)
                     <tr class="transition">
-                        <td class="px-3 py-2 font-medium">{{ $user->name }}</td>
-                        <td class="px-3 py-2 text-ink-600">{{ $user->username }}</td>
+                        <td class="px-3 py-2 font-medium">{{ $user->username }}</td>
                         <td class="px-3 py-2">
                             {{ $user->role?->name ?? '—' }}
                             @unless ($user->role)
