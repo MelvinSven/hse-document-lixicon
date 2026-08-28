@@ -237,15 +237,20 @@ Later edits to `.env` have no effect until `php artisan config:cache` runs again
 
 hPanel → Advanced → PHP Configuration. Needs **8.2 or newer**.
 
-Records cap at 20 MB in application code (`MAX_UPLOAD_KB = 20480` in `RecordController`
-and `FormTemplateController`), so PHP must sit above it:
+Records cap at 100 MB in application code (`MAX_UPLOAD_KB = 102400` in
+`RecordController`, `FormTemplateController` and `SopDocumentController`), so PHP must
+sit above it:
 
 | Directive | Value | Why |
 |---|---|---|
-| `upload_max_filesize` | `24M` | above the 20 MB app ceiling |
-| `post_max_size` | `32M` | file plus form fields |
+| `upload_max_filesize` | `110M` | above the 100 MB app ceiling |
+| `post_max_size` | `128M` | file plus form fields |
 | `memory_limit` | `256M` | headroom for PDF handling |
-| `max_execution_time` | `120` | slow uploads on site Wi-Fi |
+| `max_execution_time` | `300` | a 100 MB upload on site Wi-Fi |
+
+A request larger than `post_max_size` is rejected by PHP **before** Laravel validates it,
+so the user sees an empty request rather than the Indonesian size message. Keep these
+above the app ceiling, never level with it.
 
 `max_file_uploads` is irrelevant — the Alpine `uploader` posts one file per request by
 design, so a 40-scan batch is 40 requests.
