@@ -9,18 +9,11 @@
 {{--
     Two panels on a wide screen, one column on a narrow one.
 
-    The left panel is the only place in the application that fills a surface
-    with the accent. It is allowed here because the login screen is outside the
-    archive chrome — there is no navigation bar, no heading badge and no sheet
-    to compete with, so the colour is establishing whose system this is rather
-    than labelling an area within it.
-
-    The three rows on it are SOP -> Formulir -> Arsip, which is the archive's
-    own structure and the first thing a new user has to understand. They carry
-    the same three glyphs the navigation bar uses for those areas, so the
-    vocabulary is already familiar by the time the bar appears. On the accent
-    field their chips are white at 15% rather than the entity hues: those hues
-    are tuned for glyphs on white and turn to mud on a saturated ground.
+    The left panel is the building itself — no copy over it. A photograph
+    carries whose system this is faster than a sentence does, and text laid over
+    a facade shot has to fight the sky behind it at every window width. The
+    identity it used to caption now sits above the form on the right, where it
+    reads on every screen size instead of only wide ones.
 
     The panel is hidden below lg. On a phone it would push the form off the
     fold, and the form is the only thing anyone came here to use.
@@ -29,80 +22,34 @@
 
 <div class="flex min-h-full flex-col lg:flex-row">
 
-    {{-- Brand panel --}}
-    <div class="hidden bg-accent lg:flex lg:w-[46%] lg:flex-col lg:justify-between lg:px-14 lg:py-12">
-        <div class="flex items-center gap-3">
-            <img src="{{ asset('lixicon-logo.png') }}" alt="" class="h-11 w-11 rounded-lg bg-white object-contain p-1.5">
-            <div>
-                <p class="text-sm font-semibold text-white">PT Lixicon Indonesia</p>
-                <p class="text-xs text-white/70">Sistem Arsip Dokumen ISO</p>
-            </div>
-        </div>
-
-        <div>
-            <h2 class="max-w-md text-3xl leading-tight font-semibold tracking-tight text-balance text-white">
-                Satu tempat untuk setiap formulir yang sudah ditandatangani.
-            </h2>
-            <p class="mt-4 max-w-md text-sm leading-relaxed text-white/75">
-                Master List menyimpan prosedur, formulir kosong, dan hasil pindaiannya dalam satu susunan — dicari berdasarkan kode, nama, proyek, atau nama berkas.
-            </p>
-
-            <ul class="mt-10 space-y-4">
-                <li class="flex items-start gap-3">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-white/15 text-white">
-                        @include('partials.icon', ['name' => 'register', 'class' => 'h-[18px] w-[18px]'])
-                    </span>
-                    <span>
-                        <span class="block text-sm font-medium text-white">SOP</span>
-                        <span class="block text-xs text-white/70">Prosedur yang berlaku, beserta revisinya</span>
-                    </span>
-                </li>
-                <li class="flex items-start gap-3">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-white/15 text-white">
-                        @include('partials.icon', ['name' => 'form', 'class' => 'h-[18px] w-[18px]'])
-                    </span>
-                    <span>
-                        <span class="block text-sm font-medium text-white">Formulir</span>
-                        <span class="block text-xs text-white/70">Formulir template yang dicetak dan diisi</span>
-                    </span>
-                </li>
-                <li class="flex items-start gap-3">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-white/15 text-white">
-                        @include('partials.icon', ['name' => 'upload', 'class' => 'h-[18px] w-[18px]'])
-                    </span>
-                    <span>
-                        <span class="block text-sm font-medium text-white">Arsip Dokumen</span>
-                        <span class="block text-xs text-white/70">Hasil pindai yang sudah ditandatangani</span>
-                    </span>
-                </li>
-            </ul>
-        </div>
-
-        <p class="text-xs text-white/50">Akses dibatasi per departemen sesuai peran akun.</p>
+    {{-- Brand panel: the photograph, and nothing else. aria-hidden with an
+         empty alt — it carries no information the form does not already
+         give. --}}
+    <div class="hidden lg:block lg:w-[46%] lg:shrink-0">
+        <img src="{{ asset('foto-lixicon.png') }}" alt="" aria-hidden="true"
+             class="h-full min-h-screen w-full object-cover object-left">
     </div>
 
     {{-- Sign-in panel --}}
     <div class="flex flex-1 items-center justify-center px-4 py-12 sm:px-8">
         <div class="w-full max-w-sm">
 
-            {{-- The brand panel's job on a narrow screen, in one row. --}}
-            <div class="mb-8 flex items-center gap-3 lg:hidden">
-                <img src="{{ asset('lixicon-logo.png') }}" alt="" class="h-11 w-11 rounded-lg border border-ink-200 bg-white object-contain p-1.5">
+            {{-- The identity, on every screen size now that the left panel
+                 carries none. --}}
+            <div class="mb-8 flex items-center gap-3">
+                <img src="{{ asset('lixicon-logo.png') }}" alt="Logo PT Lixicon Indonesia"
+                     class="h-12 w-12 rounded-lg border border-ink-200 bg-white object-contain p-1.5">
                 <div>
                     <p class="text-sm font-semibold text-ink-900">Document Master List</p>
                     <p class="text-xs text-ink-600">PT Lixicon Indonesia</p>
                 </div>
             </div>
 
-            <div class="hidden lg:block">
-                <h1 class="text-2xl font-semibold tracking-tight text-ink-900">Masuk</h1>
-                <p class="mt-1 text-sm text-ink-600">Gunakan akun departemen Anda untuk melanjutkan.</p>
-            </div>
+            <h1 class="text-2xl font-semibold tracking-tight text-ink-900">Masuk</h1>
+            <p class="mt-1 text-sm text-ink-600">Gunakan akun departemen Anda untuk melanjutkan.</p>
 
             <form action="{{ route('login') }}" method="POST" class="mt-6 space-y-5 rounded-lg border border-ink-200 bg-white p-6 shadow-sm">
                 @csrf
-
-                <h1 class="text-lg font-semibold tracking-tight text-ink-900 lg:hidden">Masuk</h1>
 
                 {{-- One message, not a list: the controller answers a failed
                      attempt with a single error that names neither which half
