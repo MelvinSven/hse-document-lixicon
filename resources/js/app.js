@@ -19,10 +19,12 @@ import Alpine from 'alpinejs';
  * every button disabled. That is indistinguishable from a frozen page, and it
  * has no way out but a reload.
  *
- * Five minutes is well past a 20 MB scan (SPEC.md §7.7) on any link this runs
- * over, so a file that hits it is stuck, not slow.
+ * Fifteen minutes clears a 100 MB scan (SPEC.md §7.7) at roughly 1 Mbit up,
+ * which is below anything this runs over, so a file that hits it is stuck, not
+ * slow. It was five minutes while the ceiling was 20 MB; raising the ceiling
+ * without raising this would have aborted large-but-healthy uploads.
  */
-const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
+const UPLOAD_TIMEOUT_MS = 15 * 60 * 1000;
 /**
  * Typeahead matching: every term has to appear somewhere in the code or the
  * name, in any order. "hrd recruit" and "recruitment" both find SOP-HRD-01.

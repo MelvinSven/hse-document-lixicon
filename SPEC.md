@@ -51,7 +51,7 @@ signed and scanned back.
 | Field | Notes |
 |---|---|
 | `sop_id` | Parent SOP |
-| `file` | The signed procedure, PDF only, 20 MB ceiling |
+| `file` | The signed procedure, PDF only, 100 MB ceiling |
 | `revision` | The SOP's `current_revision` copied at the moment of upload |
 | `uploaded_by` | The account that filed it |
 
@@ -485,7 +485,7 @@ These were not settled in session. Each is a default, not a requirement.
 4. **Deployment:** VPS running Laravel. Not Laravel Cloud, not shared hosting.
 5. **Backups:** nightly, database plus file directory, 30-day retention.
 6. **Upload UX:** bulk drag-and-drop, with title and record date entered per file.
-7. **File limits:** PDF only, 20 MB maximum per file.
+7. **File limits:** PDF only, 100 MB maximum per file (raised from 20 MB on 2026-08-28; see §11).
 8. **Duplicates:** permitted. A warning shows if an identical filename already exists
    under the same form.
 9. **Access:** office desktops primarily; responsive enough for a tablet or laptop
@@ -668,3 +668,27 @@ The migration's `down()` restores the column, so reinstating this means a schema
 rollback plus reverting the view and model changes — not a toggle. Note that
 retention periods per record type are something ISO auditors do ask about; the
 governing standard is still unconfirmed (§7.1), so this may need revisiting.
+
+### Upload ceiling raised to 100 MB (2026-08-28)
+
+§7.7 fixed the per-file ceiling at 20 MB, sized for a signed scan of a single
+form. Requested and raised to **100 MB** — 102400 KB — across all three upload
+routes: records (`RecordController`), blank templates (`FormTemplateController`)
+and SOP documents (`SopDocumentController`). The three constants are separate on
+purpose but have always held the same value, and still do.
+
+Two consequences worth keeping legible:
+
+- **The PHP ceiling has to move with it.** `upload_max_filesize` and
+  `post_max_size` sit outside the application, and a request over them is
+  rejected by PHP before Laravel validates — the user sees an empty request, not
+  the Indonesian size message. Production values are recorded in `DEPLOY.md`.
+- **The uploader's own timeout moved from 5 to 15 minutes**
+  (`UPLOAD_TIMEOUT_MS`, `resources/js/app.js`). The old value was chosen as
+  "well past a 20 MB scan"; at 100 MB it would have aborted large-but-healthy
+  uploads and reported them as stuck.
+
+The archive-wide budget in §5 (10-50 GB) was not revisited. At the old ceiling it
+allowed roughly 2,500 worst-case records; at this one, roughly 500. Nothing
+enforces the budget in code, but the storage plan should be re-checked before the
+archive fills.

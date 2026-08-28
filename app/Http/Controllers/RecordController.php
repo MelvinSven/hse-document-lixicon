@@ -16,8 +16,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RecordController extends Controller
 {
-    /** Bytes. Mirrors SPEC.md §7.7. */
-    private const MAX_UPLOAD_KB = 20480;
+    /** Bytes/1024. Mirrors SPEC.md §7.7. */
+    private const MAX_UPLOAD_KB = 102400;
 
     /**
      * The upload screen. Nothing but the panel that files scans: it has to ask

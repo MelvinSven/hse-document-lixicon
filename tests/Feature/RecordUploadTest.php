@@ -179,16 +179,16 @@ class RecordUploadTest extends TestCase
             ->assertJsonValidationErrors('file');
     }
 
-    public function test_a_file_over_twenty_megabytes_is_refused(): void
+    public function test_a_file_over_one_hundred_megabytes_is_refused(): void
     {
-        $this->upload(['file' => UploadedFile::fake()->create('huge.pdf', 20481, 'application/pdf')])
+        $this->upload(['file' => UploadedFile::fake()->create('huge.pdf', 102401, 'application/pdf')])
             ->assertStatus(422)
             ->assertJsonValidationErrors('file');
     }
 
     public function test_a_file_at_the_limit_is_accepted(): void
     {
-        $this->upload(['file' => UploadedFile::fake()->create('big.pdf', 20480, 'application/pdf')])
+        $this->upload(['file' => UploadedFile::fake()->create('big.pdf', 102400, 'application/pdf')])
             ->assertCreated();
     }
 

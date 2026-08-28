@@ -118,7 +118,7 @@ one definition so the two screens cannot disagree about a term.
   upload never depends on `max_file_uploads`/`post_max_size` and each file reports
   its own result. Raw `File` handles are kept outside Alpine's reactive state —
   a Proxy-wrapped `File` fails `FormData`'s brand check.
-- PDF only for records, 20 MB ceiling, no future `record_date`; Word/Excel only
+- PDF only for records, 100 MB ceiling, no future `record_date`; Word/Excel only
   for templates.
 
 ## UI conventions

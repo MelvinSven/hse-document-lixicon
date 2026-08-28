@@ -95,7 +95,7 @@ class Record extends Model
     /**
      * Shared by the per-file size in a table and the archive-wide total on the
      * dashboard, which is the only caller that ever reaches the GB rung: a
-     * single record is capped at 20 MB, the archive is budgeted at 10-50 GB
+     * single record is capped at 100 MB, the archive is budgeted at 10-50 GB
      * (SPEC.md §5).
      */
     public static function formatBytes(int $bytes): string

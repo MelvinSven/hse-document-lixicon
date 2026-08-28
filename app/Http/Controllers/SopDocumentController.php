@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class SopDocumentController extends Controller
 {
     /** Bytes/1024. Same ceiling as a scanned record and a blank template. */
-    private const MAX_UPLOAD_KB = 20480;
+    private const MAX_UPLOAD_KB = 102400;
 
     public function store(Request $request, Sop $sop): RedirectResponse
     {
