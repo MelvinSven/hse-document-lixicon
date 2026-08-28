@@ -41,6 +41,7 @@ Route::middleware('auth')->group(function () {
     // stands for. Filed from the SOP's own page, downloaded from either that
     // page or the master list.
     Route::post('/sops/{sop}/documents', [SopDocumentController::class, 'store'])->name('documents.store');
+    Route::get('/documents/{document}/view', [SopDocumentController::class, 'view'])->name('documents.view');
     Route::get('/documents/{document}/download', [SopDocumentController::class, 'download'])->name('documents.download');
     Route::delete('/documents/{document}', [SopDocumentController::class, 'destroy'])->name('documents.destroy');
 

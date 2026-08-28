@@ -33,13 +33,24 @@
              $canEditSops — that reaches every full-access role, and Kategori is
              the Admin's view of the grant matrix. --}}
         @php($showKategori = ! is_null($categories))
+        {{-- Third flag, and the one that is not a permission: the Aksi column
+             used to appear only for a role that may edit a row. It now also
+             carries Lihat for the SOP document, which every granted department
+             may read — so a department with documents on the list gets the
+             column, and a department with none still does not get an empty
+             one. Header and cells read this together. --}}
+        @php($showAksi = $canEditSops || $sops->contains(fn ($row) => $row->currentDocument !== null))
 
         <div x-data="{}" x-show="! $store.finder.active"
              class="overflow-hidden rounded-lg border border-ink-200 bg-white">
             <table class="sheet min-w-full text-sm">
                 <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                     <tr>
-                        <th class="px-3 py-2">Kode SOP</th>
+                        {{-- Fixed width, and wide enough that a code never wraps:
+                             SOP-HSE-01 / Rev.9 is read as one token, and a
+                             two-line cell in the first column drags the whole
+                             row's height with it. --}}
+                        <th class="w-52 px-3 py-2 whitespace-nowrap">Kode SOP</th>
                         <th class="px-3 py-2">Nama SOP</th>
                         <th class="px-3 py-2">Revisi</th>
                         @if ($showKategori)
@@ -47,7 +58,7 @@
                         @endif
                         <th class="px-3 py-2 text-right">Formulir</th>
                         <th class="px-3 py-2">Dokumen SOP</th>
-                        @if ($canEditSops)
+                        @if ($showAksi)
                             <th class="px-3 py-2">Aksi</th>
                         @endif
                     </tr>
@@ -55,7 +66,7 @@
                 <tbody>
                     @foreach ($sops as $sop)
                         <tr class="transition">
-                            <td class="px-3 py-2 font-mono text-xs text-ink-800">
+                            <td class="w-52 px-3 py-2 font-mono text-xs whitespace-nowrap text-ink-800">
                                 <a href="{{ route('sops.show', $sop) }}" class="hover:text-accent hover:underline">{{ $sop->sop_code }}</a>
                             </td>
                             <td class="px-3 py-2">
@@ -92,18 +103,37 @@
                                     <span class="text-xs text-ink-400">Tidak ada</span>
                                 @endif
                             </td>
-                            @if ($canEditSops)
-                                <td class="px-3 py-2">
+                            @if ($showAksi)
+                                <td class="px-3 py-2 whitespace-nowrap">
                                     <div class="flex items-center gap-1">
-                                        @include('partials.action-edit', [
-                                            'url' => route('sops.edit', $sop),
-                                            'label' => 'Ubah '.$sop->codeWithRevision(),
-                                        ])
-                                        @include('partials.action-delete', [
-                                            'action' => route('sops.destroy', $sop),
-                                            'confirm' => 'Hapus SOP ini secara permanen?',
-                                            'label' => 'Hapus '.$sop->codeWithRevision(),
-                                        ])
+                                        {{-- Only where there is something to
+                                             open. No @can: the row has been
+                                             through Sop::visibleTo, and
+                                             documents.view asks
+                                             SopDocumentPolicy::view the same
+                                             question the download beside it
+                                             does. Reading the procedure is what
+                                             a granted department comes here
+                                             for, so this is not gated on
+                                             editing the row. --}}
+                                        @if ($sop->currentDocument)
+                                            @include('partials.action-view', [
+                                                'url' => route('documents.view', $sop->currentDocument),
+                                                'label' => 'Lihat dokumen SOP '.$sop->codeWithRevision().' ('.$sop->currentDocument->original_filename.')',
+                                                'blank' => true,
+                                            ])
+                                        @endif
+                                        @if ($canEditSops)
+                                            @include('partials.action-edit', [
+                                                'url' => route('sops.edit', $sop),
+                                                'label' => 'Ubah '.$sop->codeWithRevision(),
+                                            ])
+                                            @include('partials.action-delete', [
+                                                'action' => route('sops.destroy', $sop),
+                                                'confirm' => 'Hapus SOP ini secara permanen?',
+                                                'label' => 'Hapus '.$sop->codeWithRevision(),
+                                            ])
+                                        @endif
                                     </div>
                                 </td>
                             @endif

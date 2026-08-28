@@ -64,6 +64,31 @@ class SopDocumentController extends Controller
     }
 
     /**
+     * Inline view, as records.view is for a scan: the procedure opens in the
+     * browser's own PDF reader rather than landing in the downloads folder.
+     * Reading one is the common case — a form is filled against the procedure
+     * beside it — and saving a copy of a controlled document is not.
+     *
+     * Same authorize() and same private disk as download() below. The
+     * Content-Type is fixed rather than taken from the stored mime_type: only
+     * PDFs reach this table, and echoing a client-supplied type back as a
+     * header is how an upload starts deciding how it is rendered.
+     */
+    public function view(SopDocument $document): StreamedResponse
+    {
+        $this->authorize('view', $document);
+
+        abort_unless(Storage::disk('local')->exists($document->file_path), 404);
+
+        return Storage::disk('local')->response(
+            $document->file_path,
+            $document->original_filename,
+            ['Content-Type' => 'application/pdf'],
+            'inline'
+        );
+    }
+
+    /**
      * The half of this feature everybody uses. Like a blank, the file sits on
      * the private disk and is read through a route that checks the caller's
      * role against the owning SOP — the master list narrows what is listed, and

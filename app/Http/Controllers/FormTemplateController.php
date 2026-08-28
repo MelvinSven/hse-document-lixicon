@@ -27,10 +27,16 @@ class FormTemplateController extends Controller
         $request->validate([
             'template' => [
                 'required', 'file', 'max:'.self::MAX_UPLOAD_KB,
-                'mimes:doc,docx,xls,xlsx',
+                // PDF joined Word and Excel on 2026-08-28. Plenty of blanks
+                // arrive from the printer as a PDF and are filled in by hand,
+                // and refusing those forced a pointless conversion. Unlike a
+                // record, no 'mimetypes' rule sits beside this: a blank is not
+                // employee data, and three accepted formats make the sniffed
+                // type one more thing to get wrong on a legitimate upload.
+                'mimes:doc,docx,xls,xlsx,pdf',
             ],
         ], [
-            'template.mimes' => 'Formulir template harus berupa berkas Word atau Excel (.doc, .docx, .xls, .xlsx).',
+            'template.mimes' => 'Formulir template harus berupa berkas Word, Excel, atau PDF (.doc, .docx, .xls, .xlsx, .pdf).',
         ]);
 
         $file = $request->file('template');

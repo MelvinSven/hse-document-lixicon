@@ -430,9 +430,12 @@ const fileDrop = (field, extensions, tooMany, wrongType) => () => ({
 
 Alpine.data('templateDrop', fileDrop(
     'template',
-    ['.doc', '.docx', '.xls', '.xlsx'],
+    // PDF joined the set on 2026-08-28; keep this in step with the mimes rule
+    // in FormTemplateController and the accept attribute on both upload
+    // buttons, or a drop refuses what a click would have taken.
+    ['.doc', '.docx', '.xls', '.xlsx', '.pdf'],
     'Seret satu berkas saja — satu formulir kosong per unggahan.',
-    'Hanya berkas Word atau Excel (.doc, .docx, .xls, .xlsx).'
+    'Hanya berkas Word, Excel, atau PDF (.doc, .docx, .xls, .xlsx, .pdf).'
 ));
 
 Alpine.data('documentDrop', fileDrop(

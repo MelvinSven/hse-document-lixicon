@@ -97,7 +97,7 @@ one definition so the two screens cannot disagree about a term.
 - **`ActivityLog::record()` logs uploads and edits only.** Descriptions are
   Indonesian, written at the call site.
 - **An SOP document is the procedure itself** — the signed PDF a master-list row
-  stands for, distinct from the blank (Word/Excel, printed and filled in) and
+  stands for, distinct from the blank (Word/Excel/PDF, printed and filled in) and
   from a record (that blank, filled in and scanned back). Uploaded from a panel
   above the form list on `sops/show`, downloaded from there or from the master
   list's own column. Every upload is kept and the newest is offered, as with a
@@ -118,8 +118,10 @@ one definition so the two screens cannot disagree about a term.
   upload never depends on `max_file_uploads`/`post_max_size` and each file reports
   its own result. Raw `File` handles are kept outside Alpine's reactive state —
   a Proxy-wrapped `File` fails `FormData`'s brand check.
-- PDF only for records, 100 MB ceiling, no future `record_date`; Word/Excel only
-  for templates.
+- PDF only for records, 100 MB ceiling, no future `record_date`; Word, Excel or
+  PDF for templates (PDF joined the set 2026-08-28 — keep the `mimes` rule, the
+  `accept` attribute on both upload buttons and `templateDrop`'s extension list
+  in step, or a drop refuses what a click would have taken).
 
 ## UI conventions
 
@@ -137,6 +139,9 @@ one definition so the two screens cannot disagree about a term.
   composed (`"text-{$hue}-600"` is invisible to the scanner).
 - Every glyph lives in `resources/views/partials/icon.blade.php` — one file, one
   meaning per icon.
+- `partials/action-view.blade.php` is the labelled read control, beside
+  `action-download` in an Aksi column. `$blank` opens a new tab and is right for
+  a PDF read inline; a link to another page of this application leaves it off.
 - `partials/action-upload.blade.php` is the one single-file upload control
   (`$name`, `$accept`, `$component`). `$component` names the Alpine drop handler
   — `templateDrop` or `documentDrop`, both built by the `fileDrop` factory in

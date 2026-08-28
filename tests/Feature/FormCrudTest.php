@@ -116,6 +116,100 @@ class FormCrudTest extends TestCase
             ->assertDontSee('April intake');
     }
 
+    /**
+     * The Proyek filter (2026-08-28). Free text on the upload panel, so the
+     * options offered are whatever the form already holds — see
+     * FormController::show.
+     */
+    public function test_a_form_page_can_filter_its_records_by_project(): void
+    {
+        $form = Form::factory()->create(['sop_id' => $this->sop->id]);
+        Record::factory()->create(['form_id' => $form->id, 'title' => 'Jetty sheet', 'proyek' => 'Jetty Extension']);
+        Record::factory()->create(['form_id' => $form->id, 'title' => 'Depot sheet', 'proyek' => 'Depot Rebuild']);
+
+        $this->actingAs($this->admin())
+            ->get(route('forms.show', ['form' => $form, 'proyek' => 'Jetty Extension']))
+            ->assertOk()
+            ->assertSee('Jetty sheet')
+            ->assertDontSee('Depot sheet');
+    }
+
+    /** A term and a project narrow together rather than replacing each other. */
+    public function test_a_title_and_a_project_narrow_together(): void
+    {
+        $form = Form::factory()->create(['sop_id' => $this->sop->id]);
+        Record::factory()->create(['form_id' => $form->id, 'title' => 'March intake', 'proyek' => 'Jetty Extension']);
+        Record::factory()->create(['form_id' => $form->id, 'title' => 'April intake', 'proyek' => 'Jetty Extension']);
+        Record::factory()->create(['form_id' => $form->id, 'title' => 'March intake', 'proyek' => 'Depot Rebuild']);
+
+        $this->actingAs($this->admin())
+            ->get(route('forms.show', ['form' => $form, 'q' => 'March', 'proyek' => 'Jetty Extension']))
+            ->assertOk()
+            ->assertSee('Jetty Extension')
+            ->assertDontSee('April intake');
+    }
+
+    /** Only the projects this form holds are offered; another form's are not. */
+    public function test_the_project_filter_offers_only_this_forms_projects(): void
+    {
+        $form = Form::factory()->create(['sop_id' => $this->sop->id]);
+        $other = Form::factory()->create(['sop_id' => $this->sop->id]);
+        Record::factory()->create(['form_id' => $form->id, 'proyek' => 'Jetty Extension']);
+        Record::factory()->create(['form_id' => $other->id, 'proyek' => 'Depot Rebuild']);
+
+        $this->actingAs($this->admin())
+            ->get(route('forms.show', $form))
+            ->assertOk()
+            ->assertSee('Semua Proyek')
+            ->assertSee('Jetty Extension')
+            ->assertDontSee('Depot Rebuild');
+    }
+
+    /**
+     * A project no row here carries is dropped rather than applied. A stale
+     * bookmark should show the whole list, not an empty table filtered on
+     * something that was never on offer.
+     */
+    public function test_an_unknown_project_does_not_empty_the_list(): void
+    {
+        $form = Form::factory()->create(['sop_id' => $this->sop->id]);
+        Record::factory()->create(['form_id' => $form->id, 'title' => 'Jetty sheet', 'proyek' => 'Jetty Extension']);
+
+        $this->actingAs($this->admin())
+            ->get(route('forms.show', ['form' => $form, 'proyek' => 'Nothing Like This']))
+            ->assertOk()
+            ->assertSee('Jetty sheet');
+    }
+
+    /** A form with no projects on file offers no filter at all. */
+    public function test_a_form_without_projects_offers_no_filter(): void
+    {
+        $form = Form::factory()->create(['sop_id' => $this->sop->id]);
+        Record::factory()->create(['form_id' => $form->id, 'proyek' => null]);
+
+        $this->actingAs($this->admin())
+            ->get(route('forms.show', $form))
+            ->assertOk()
+            ->assertDontSee('Semua Proyek');
+    }
+
+    /**
+     * Every filed scan carries its own Lihat control (2026-08-28). The title
+     * above it already links to records.view; the Aksi column is where people
+     * look for a named control.
+     */
+    public function test_each_record_row_offers_a_view_action(): void
+    {
+        $form = Form::factory()->create(['sop_id' => $this->sop->id]);
+        $record = Record::factory()->create(['form_id' => $form->id]);
+
+        $this->actingAs($this->admin())
+            ->get(route('forms.show', $form))
+            ->assertOk()
+            ->assertSee(route('records.view', $record), false)
+            ->assertSee('Lihat');
+    }
+
     public function test_a_form_can_be_edited(): void
     {
         $form = Form::factory()->create(['sop_id' => $this->sop->id, 'form_name' => 'Old']);

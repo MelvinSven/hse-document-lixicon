@@ -44,7 +44,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="text-sm font-semibold text-ink-900">Formulir template</h2>
-            <p class="mt-0.5 text-xs text-ink-600">Dokumen Word atau Excel yang dicetak dan diisi staf. Setiap unggahan disimpan, sehingga arsip dokumen lama tetap bisa dibaca bersama formulir template asalnya.</p>
+            <p class="mt-0.5 text-xs text-ink-600">Dokumen Word, Excel, atau PDF yang dicetak dan diisi staf. Setiap unggahan disimpan, sehingga arsip dokumen lama tetap bisa dibaca bersama formulir template asalnya.</p>
             {{-- Both lines describe uploading, so both go with the button. --}}
             @if ($canIssueBlanks)
                 <p class="mt-1 text-xs text-ink-400">
@@ -60,9 +60,9 @@
         @can('create', [App\Models\FormTemplate::class, $form])
             @include('partials.action-upload', [
                 'action' => route('templates.store', $form),
-                'label' => 'Unggah formulir template untuk '.$form->codeWithRevision().' (Word atau Excel)',
+                'label' => 'Unggah formulir template untuk '.$form->codeWithRevision().' (Word, Excel, atau PDF)',
                 'name' => 'template',
-                'accept' => '.doc,.docx,.xls,.xlsx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'accept' => '.doc,.docx,.xls,.xlsx,.pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf',
                 'component' => 'templateDrop',
             ])
         @endcan
@@ -127,10 +127,38 @@
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div class="flex flex-wrap items-center gap-3">
         <h2 class="text-sm font-semibold text-ink-900">{{ $records->total() }} arsip dokumen</h2>
-        <form method="GET" class="flex gap-2">
+        {{-- One form, two controls, one round trip. Proyek submits on change —
+             a select is the control people expect to answer immediately — while
+             the box still waits for Cari or Enter. Both travel together, so a
+             term and a project narrow the same list rather than replacing each
+             other's answer.
+
+             The options are only the projects this form actually holds; see
+             FormController::show. An empty set renders no select at all, which
+             is the honest thing to show for a form nobody has filed a project
+             against. --}}
+        <form method="GET" class="flex flex-wrap items-center gap-2">
             <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari berdasarkan judul…"
                    class="rounded-md border border-ink-200 px-3 py-1.5 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+
+            @if ($proyeks->isNotEmpty())
+                <label for="proyek" class="sr-only">Proyek</label>
+                <select id="proyek" name="proyek" onchange="this.form.submit()"
+                        class="rounded-md border border-ink-200 bg-white py-1.5 pl-3 pr-8 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+                    <option value="">Semua Proyek</option>
+                    @foreach ($proyeks as $name)
+                        <option value="{{ $name }}" @selected($proyek === $name)>{{ $name }}</option>
+                    @endforeach
+                </select>
+            @endif
+
             <button type="submit" class="rounded-md border border-ink-200 bg-white px-3 py-1.5 text-sm text-ink-800 transition hover:bg-ink-50">Cari</button>
+
+            {{-- Only once something is narrowing the list, and it clears both
+                 controls at once: a link back to the form's own page. --}}
+            @if (request('q') || $proyek !== '')
+                <a href="{{ route('forms.show', $form) }}" class="rounded-md border border-ink-200 bg-white px-3 py-1.5 text-sm text-ink-600 transition hover:bg-ink-50 hover:text-ink-900">Bersihkan</a>
+            @endif
         </form>
     </div>
     <a href="{{ route('records.index', ['form' => $form->id]) }}" class="bg-accent rounded-md border border-ink-200 px-3 py-2 text-sm text-white transition hover:bg-accent-dark">Unggah Dokumen</a>
@@ -166,6 +194,17 @@
                         <td class="px-3 py-2 whitespace-nowrap text-xs text-ink-600">{{ $record->uploader?->name ?? 'tidak diketahui' }}</td>
                         <td class="px-3 py-2 whitespace-nowrap">
                             <div class="flex items-center gap-1">
+                                {{-- The scan itself, opened inline. The title
+                                     above already links here; this is the same
+                                     destination as a named control in the
+                                     column people look in. New tab, so the list
+                                     of what has been filed stays where it
+                                     was. --}}
+                                @include('partials.action-view', [
+                                    'url' => route('records.view', $record),
+                                    'label' => 'Lihat '.$record->title,
+                                    'blank' => true,
+                                ])
                                 @include('partials.action-download', [
                                     'url' => route('records.download', $record),
                                     'label' => 'Unduh '.$record->title,

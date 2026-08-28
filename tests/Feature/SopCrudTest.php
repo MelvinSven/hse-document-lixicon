@@ -25,6 +25,23 @@ class SopCrudTest extends TestCase
             ->assertSee($sop->sop_code);
     }
 
+    /**
+     * Every form row on an SOP's page carries a Lihat control (2026-08-28).
+     * The code and the name still link to the same place — a table of names
+     * that are not clickable reads as dead — but the Aksi column is where
+     * people look for a named control.
+     */
+    public function test_each_form_row_offers_a_view_action(): void
+    {
+        $sop = Sop::factory()->create();
+        $form = Form::factory()->create(['sop_id' => $sop->id]);
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.show', $sop))
+            ->assertOk()
+            ->assertSee('Lihat formulir '.$form->codeWithRevision());
+    }
+
     public function test_an_empty_master_list_says_so(): void
     {
         $this->actingAs($this->admin())

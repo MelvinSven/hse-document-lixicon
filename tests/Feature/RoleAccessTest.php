@@ -7,6 +7,7 @@ use App\Models\Record;
 use App\Models\Role;
 use App\Models\RoleSopAccess;
 use App\Models\Sop;
+use App\Models\SopDocument;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -401,17 +402,48 @@ class RoleAccessTest extends TestCase
         // in both counts — the download is offered to every role that can see
         // the row (2026-08-27).
         foreach ([[$this->financeUser, 5], [$this->admin, 7]] as [$user, $expected]) {
-            $html = $this->actingAs($user)->get(route('sops.index'))->getContent();
-
-            $table = strstr($html, '<th class="px-3 py-2">Kode SOP</th>');
-            $this->assertNotFalse($table, 'the SOP table did not render');
-
-            preg_match('/(.*?)<\/tr>/s', $table, $head);
-            preg_match('/<tbody>\s*<tr[^>]*>(.*?)<\/tr>/s', $table, $body);
-
-            $this->assertSame($expected, substr_count($head[1], '<th'), 'header cells');
-            $this->assertSame($expected, substr_count($body[1], '<td'), 'body cells');
+            $this->assertSopTableColumns($user, $expected);
         }
+    }
+
+    /**
+     * Aksi stopped being an editors-only column on 2026-08-28: it now also
+     * carries Lihat for the SOP document, which every granted department may
+     * read. So a department that has a document on the list gains the column
+     * it did not have above — six, not five — while the Admin's seven is
+     * unchanged, Aksi having always been there.
+     */
+    public function test_a_document_gives_a_department_the_aksi_column(): void
+    {
+        $this->formUnder($this->finance, 'F-ABMS-01.01');
+
+        SopDocument::factory()->for($this->finance, 'sop')->create();
+
+        $this->assertSopTableColumns($this->financeUser, 6);
+        $this->assertSopTableColumns($this->admin, 7);
+    }
+
+    /**
+     * The header row and the first body row of the master list's SOP table,
+     * counted together: let them fall out of step and the table renders with
+     * mismatched column counts, which is the bug this guards.
+     */
+    private function assertSopTableColumns(User $user, int $expected): void
+    {
+        $html = $this->actingAs($user)->get(route('sops.index'))->getContent();
+
+        // The finder renders its own table above this one, so the SOP table is
+        // picked out by the header only it carries rather than by position.
+        $table = collect(preg_split('/(?=<table)/', $html))
+            ->first(fn (string $chunk) => str_contains($chunk, 'Kode SOP</th>'));
+
+        $this->assertNotNull($table, 'the SOP table did not render');
+
+        preg_match('/<thead.*?<tr[^>]*>(.*?)<\/tr>/s', $table, $head);
+        preg_match('/<tbody>\s*<tr[^>]*>(.*?)<\/tr>/s', $table, $body);
+
+        $this->assertSame($expected, substr_count($head[1], '<th'), 'header cells');
+        $this->assertSame($expected, substr_count($body[1], '<td'), 'body cells');
     }
 
     public function test_a_role_is_not_offered_the_edit_sop_button_on_the_sop_page(): void

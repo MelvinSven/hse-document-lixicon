@@ -102,7 +102,15 @@
                                     {{-- Unconditional: reaching this page means
                                          SopPolicy::view held, and reading the
                                          procedure is what everyone granted the
-                                         code is here for. --}}
+                                         code is here for. Lihat opens it in the
+                                         browser's reader, Unduh saves a copy —
+                                         reading is the common case, so it comes
+                                         first. --}}
+                                    @include('partials.action-view', [
+                                        'url' => route('documents.view', $document),
+                                        'label' => 'Lihat '.$document->original_filename,
+                                        'blank' => true,
+                                    ])
                                     @include('partials.action-download', [
                                         'url' => route('documents.download', $document),
                                         'label' => 'Unduh '.$document->original_filename,
@@ -176,16 +184,28 @@
                                     @can('create', [App\Models\FormTemplate::class, $form])
                                         @include('partials.action-upload', [
                                             'action' => route('templates.store', $form),
-                                            'label' => 'Unggah formulir template untuk '.$form->codeWithRevision().' (Word atau Excel)',
+                                            'label' => 'Unggah formulir template untuk '.$form->codeWithRevision().' (Word, Excel, atau PDF)',
                                             'name' => 'template',
-                                            'accept' => '.doc,.docx,.xls,.xlsx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                            'accept' => '.doc,.docx,.xls,.xlsx,.pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf',
                                             'component' => 'templateDrop',
                                         ])
                                     @endcan
                                 </div>
                             </td>
-                            <td class="px-3 py-2">
+                            <td class="px-3 py-2 whitespace-nowrap">
                                 <div class="flex items-center gap-1">
+                                    {{-- The form's own page, which the code and
+                                         the name already link to. A named
+                                         control beside Ubah and Hapus is what
+                                         people look for in an Aksi column; the
+                                         two links stay because a table of names
+                                         that are not clickable reads as dead.
+                                         Same tab: this is a page of this
+                                         application, not a file. --}}
+                                    @include('partials.action-view', [
+                                        'url' => route('forms.show', $form),
+                                        'label' => 'Lihat formulir '.$form->codeWithRevision(),
+                                    ])
                                     @include('partials.action-edit', [
                                         'url' => route('forms.edit', $form),
                                         'label' => 'Ubah '.$form->codeWithRevision(),
