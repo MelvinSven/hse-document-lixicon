@@ -23,11 +23,16 @@
 <div class="flex min-h-full flex-col lg:flex-row">
 
     {{-- Brand panel: the photograph, and nothing else. aria-hidden with an
-         empty alt — it carries no information the form does not already
-         give. --}}
-    <div class="hidden lg:block lg:w-[46%] lg:shrink-0">
+         empty alt — it carries no information the form does not already give.
+
+         The accent wash over it ties the panel to the button on the other side
+         of the fold, and drops the photograph's contrast so it reads as a
+         ground rather than as a second thing to look at. It carries no text, so
+         the opacity is chosen for that balance alone and not for legibility. --}}
+    <div class="relative hidden lg:block lg:w-[46%] lg:shrink-0">
         <img src="{{ asset('foto-lixicon.png') }}" alt="" aria-hidden="true"
              class="h-full min-h-screen w-full object-cover object-left">
+        <div class="absolute inset-0 bg-accent/45" aria-hidden="true"></div>
     </div>
 
     {{-- Sign-in panel --}}
