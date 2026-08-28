@@ -22,7 +22,7 @@
 
     <div>
         <h2 class="text-sm font-semibold text-ink-900">Unggah formulir terisi</h2>
-        <p class="mt-0.5 text-xs text-ink-600">PDF hasil pindai yang sudah ditandatangani. Pilih SOP dan formulirnya, lalu tambahkan berkas — maksimal 20 MB per berkas.</p>
+        <p class="mt-0.5 text-xs text-ink-600">PDF hasil pindai yang sudah ditandatangani. Pilih SOP dan formulirnya, lalu tambahkan berkas — maksimal 100 MB per berkas.</p>
         <p class="mt-1 text-xs text-ink-400">Seret berkas ke mana saja di dalam kartu ini, atau gunakan bidang unggah di bawah.</p>
     </div>
 
@@ -76,7 +76,7 @@
             <span class="block text-sm text-ink-800">
                 Seret berkas ke sini atau <span class="font-medium text-accent">pilih dari komputer</span>
             </span>
-            <span class="mt-0.5 block text-xs text-ink-400">PDF saja · maksimal 20 MB per berkas · boleh beberapa sekaligus</span>
+            <span class="mt-0.5 block text-xs text-ink-400">PDF saja · maksimal 100 MB per berkas · boleh beberapa sekaligus</span>
         </span>
 
         {{-- The gate, stated where the click would have happened rather than

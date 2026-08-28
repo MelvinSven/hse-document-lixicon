@@ -89,9 +89,9 @@ class SopDocumentTest extends TestCase
         $this->assertSame(0, $this->sop->documents()->count());
     }
 
-    public function test_a_document_over_twenty_megabytes_is_refused(): void
+    public function test_a_document_over_one_hundred_megabytes_is_refused(): void
     {
-        $this->fileDocument($this->pdf('huge.pdf', 20481))->assertSessionHasErrors('document');
+        $this->fileDocument($this->pdf('huge.pdf', 102401))->assertSessionHasErrors('document');
     }
 
     public function test_the_document_is_stamped_stored_attributed_and_logged(): void

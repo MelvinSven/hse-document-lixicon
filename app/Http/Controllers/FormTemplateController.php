@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class FormTemplateController extends Controller
 {
     /** Bytes/1024. Same ceiling as a scanned record. */
-    private const MAX_UPLOAD_KB = 20480;
+    private const MAX_UPLOAD_KB = 102400;
 
     public function store(Request $request, Form $form): RedirectResponse
     {

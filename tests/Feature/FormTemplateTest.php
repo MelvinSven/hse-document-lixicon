@@ -63,9 +63,9 @@ class FormTemplateTest extends TestCase
             ]);
     }
 
-    public function test_a_blank_over_twenty_megabytes_is_refused(): void
+    public function test_a_blank_over_one_hundred_megabytes_is_refused(): void
     {
-        $this->uploadBlank(UploadedFile::fake()->create('huge.docx', 20481))
+        $this->uploadBlank(UploadedFile::fake()->create('huge.docx', 102401))
             ->assertSessionHasErrors('template');
     }
 

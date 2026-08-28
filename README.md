@@ -86,7 +86,7 @@ on disk. Uploads are faked with `Storage::fake('local')`.
 | `SopCrudTest` | SOP create/edit/delete, delete blocked while forms exist, grant cleanup on delete, no revision marker in the code or name |
 | `FormCrudTest` | Form create/edit/delete, delete blocked while records exist, template files removed from disk |
 | `FormRevisionTest` | The same form code at two revisions under one SOP |
-| `RecordUploadTest` | PDF-only, 20 MB ceiling, no future dates, revision default, duplicate-filename warning |
+| `RecordUploadTest` | PDF-only, 100 MB ceiling, no future dates, revision default, duplicate-filename warning |
 | `RecordLifecycleTest` | Inline view vs. download, missing-file 404, edit, hard delete takes the file |
 | `FormTemplateTest` | Word/Excel blanks, rejection of anything else, download, delete promotes the previous, upload is full-access only |
 | `SopDocumentTest` | The SOP's own procedure PDF: Admin/HRD upload, everyone granted the code downloads, revision stamp, delete promotes the previous |
