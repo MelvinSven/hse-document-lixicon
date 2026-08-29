@@ -2,7 +2,7 @@
 
 @section('title', 'Dashboard')
 @section('heading', 'Dashboard')
-@section('subheading', 'Ringkasan arsip yang dapat Anda akses · '.now()->translatedFormat('l, d F Y'))
+@section('subheading', 'Ringkasan arsip tanggal '.now()->translatedFormat('l, d F Y'))
 
 
 
@@ -19,7 +19,7 @@
         [
             'label' => 'Total SOP',
             'value' => $sopCount,
-            'hint' => 'Setiap revisi dihitung terpisah',
+            'hint' => 'Setiap SOP dalam Master List',
             'icon' => 'register',
             'chip' => 'bg-sop-600',
         ],
@@ -72,7 +72,7 @@
                 </span>
                 <div>
                     <h2 class="text-sm font-semibold text-ink-900">Unggahan terbaru</h2>
-                    <p class="mt-0.5 text-xs text-ink-600">Arsip dokumen yang terakhir masuk.</p>
+                    <p class="mt-0.5 text-xs text-ink-600">Arsip dokumen terbaru</p>
                 </div>
             </div>
             {{-- No action button here. Filing is what /unggahan is for, and the
@@ -83,7 +83,9 @@
             <p class="px-4 py-10 text-center text-sm text-ink-600">Belum ada arsip dokumen yang diunggah.</p>
         @else
             <div class="overflow-x-auto">
-                <table class="sheet min-w-full text-sm">
+                {{-- sheet-quiet: this table sits inside a titled panel, so the
+                     accent band would be a second heading. See app.css. --}}
+                <table class="sheet sheet-quiet min-w-full text-sm">
                     <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                         <tr>
                             <th class="px-3 py-2">Judul</th>
@@ -138,7 +140,7 @@
                     </span>
                     <div>
                         <h2 class="text-sm font-semibold text-ink-900">Aktivitas terbaru</h2>
-                        <p class="mt-0.5 text-xs text-ink-600">Unggahan dan perubahan. Penghapusan tidak dicatat — lihat SPEC.md §8.</p>
+                        <p class="mt-0.5 text-xs text-ink-600">Unggahan dan perubahan terbaru</p>
                     </div>
                 </div>
                 <a href="{{ route('activity') }}" class="shrink-0 text-xs font-medium text-accent hover:underline">Lihat semua &rarr;</a>
@@ -148,7 +150,10 @@
                 <p class="px-4 py-10 text-center text-sm text-ink-600">Belum ada aktivitas yang tercatat.</p>
             @else
                 <div class="overflow-x-auto">
-                    <table class="sheet min-w-full text-sm">
+                    {{-- sheet-quiet: this table sits inside a titled panel, so
+                         the accent band would be a second heading. See
+                         app.css. --}}
+                    <table class="sheet sheet-quiet min-w-full text-sm">
                         <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                             <tr>
                                 <th class="px-3 py-2">Waktu</th>

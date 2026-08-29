@@ -6,6 +6,7 @@ use App\Models\Form;
 use App\Models\FormTemplate;
 use App\Models\Record;
 use App\Models\Sop;
+use App\Models\SopDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -352,7 +353,10 @@ class TemplateFinderTest extends TestCase
 
         $html = $this->actingAs($this->admin())->get(route('sops.index'))->getContent();
 
-        preg_match('/data-hay="([^"]*)"/', $html, $match);
+        // The SOP rows carry a haystack of their own and are rendered above
+        // these, so the row is picked out by the marker that says which block
+        // owns it rather than by being the first on the page.
+        preg_match('/data-row="form"[^>]*data-hay="([^"]*)"/s', $html, $match);
 
         $this->assertNotEmpty($match, 'no data-hay attribute rendered');
 
@@ -363,6 +367,75 @@ class TemplateFinderTest extends TestCase
         // The two filters are equality questions and read their own attributes;
         // only the free-text half reads the haystack above.
         $this->assertStringContainsString('data-sop="SOP-HRD-03"', $html);
+    }
+
+    /**
+     * The master list's own rows joined the search on 2026-08-29.
+     *
+     * Until then the SOP table was swapped out whole while the box had a query,
+     * so a term naming an SOP answered with the forms beneath it and never with
+     * the row itself — and an SOP holding no forms could not be found at all.
+     * The rows now carry the same three attributes the form rows do and hide one
+     * at a time against the same store.
+     *
+     * No forms here on purpose: it is the case the old screen could not answer,
+     * and it leaves the SOP row as the only haystack on the page.
+     */
+    public function test_the_master_list_rows_are_searchable_themselves(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HRD-03', 'sop_name' => 'Training']);
+        SopDocument::factory()->for($sop, 'sop')->create(['original_filename' => 'prosedur-training.pdf']);
+
+        $html = $this->actingAs($this->admin())->get(route('sops.index'))->getContent();
+
+        $this->assertStringContainsString('sopTable()', $html);
+
+        preg_match('/data-row="sop"[^>]*data-hay="([^"]*)"/s', $html, $match);
+
+        $this->assertNotEmpty($match, 'the SOP row carries no haystack');
+
+        foreach (['sop-hrd-03', 'training', 'prosedur-training.pdf'] as $needle) {
+            $this->assertStringContainsString($needle, $match[1]);
+        }
+
+        // The table narrows in place now, so nothing on the page hides it
+        // wholesale the moment the box is given something.
+        $this->assertStringNotContainsString('! $store.finder.active', $html);
+    }
+
+    /**
+     * The three blocks answer in the order the screen reads: the master list
+     * first, the forms it reached under it, the uploads last. The SOP table used
+     * to be last of the three, below both.
+     */
+    public function test_the_master_list_is_rendered_above_the_form_rows(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-HRD-03']);
+        $this->formWithBlank($sop, 'F-HRD-03.02', 'Attendance Form');
+
+        $html = $this->actingAs($this->admin())->get(route('sops.index'))->getContent();
+
+        $this->assertLessThan(
+            strpos($html, 'data-row="form"'),
+            strpos($html, 'data-row="sop"'),
+            'the SOP rows must render above the form rows'
+        );
+
+        // And the uploads keep the bottom of the three. Matched on the swap
+        // target, not the heading: "Unggahan" is a nav label as well.
+        $this->assertLessThan(strpos($html, 'x-ref="records"'), strpos($html, 'data-row="form"'));
+    }
+
+    /** Kode SOP and Kategori narrow the master list too, not just the forms. */
+    public function test_the_filters_reach_the_master_list_rows(): void
+    {
+        Sop::factory()->create(['sop_code' => 'SOP-HRD-03']);
+        $this->member(['SOP-HRD-03'], 'hrd');
+
+        $html = $this->actingAs($this->admin())->get(route('sops.index'))->getContent();
+
+        $this->assertStringContainsString('data-sop="SOP-HRD-03"', $html);
+        $this->assertStringContainsString('data-kategori="Hrd"', $html);
     }
 
     /**

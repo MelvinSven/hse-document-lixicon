@@ -11,6 +11,7 @@ use App\Http\Controllers\RecordController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SopController;
 use App\Http\Controllers\SopDocumentController;
+use App\Http\Controllers\VideoController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -63,6 +64,24 @@ Route::middleware('auth')->group(function () {
     Route::delete('/records/{record}', [RecordController::class, 'destroy'])->name('records.destroy');
 
     Route::get('/search', SearchController::class)->name('search');
+
+    // The video gallery. Company videos live on YouTube; this holds the link
+    // and the metadata the gallery is read by.
+    //
+    // Watching is open to every signed-in account — a video is company-wide and
+    // hangs off no SOP grant. Filing one is Admin's alone, and that is
+    // can:administer rather than a policy on purpose: Gate::before hands every
+    // other ability to a full-access role, so a policy could not say
+    // "Admin, and nobody else". See VideoController's docblock.
+    Route::get('/videos', [VideoController::class, 'index'])->name('videos.index');
+
+    Route::middleware('can:administer')->group(function () {
+        Route::get('/videos/create', [VideoController::class, 'create'])->name('videos.create');
+        Route::post('/videos', [VideoController::class, 'store'])->name('videos.store');
+        Route::get('/videos/{video}/edit', [VideoController::class, 'edit'])->name('videos.edit');
+        Route::put('/videos/{video}', [VideoController::class, 'update'])->name('videos.update');
+        Route::delete('/videos/{video}', [VideoController::class, 'destroy'])->name('videos.destroy');
+    });
 
     // The activity log. Admin only, gated in the controller rather than on the
     // route, as it was when this was a single invokable action.

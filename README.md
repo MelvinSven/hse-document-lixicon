@@ -96,6 +96,7 @@ on disk. Uploads are faked with `Storage::fake('local')`.
 | `AdminManagementTest` | Account CRUD, last-admin guards, grant matrix add/remove, the user list's columns |
 | `ActivityLogTest` | What is logged, what is deliberately not, ordering, pagination, the date filter, admin-only pruning one row at a time or in bulk |
 | `DashboardTest` | Scoped totals and recent uploads, the five-row panels and their blank-template column, the admin-only activity panel, the help card's move |
+| `VideoGalleryTest` | The gallery is open to every account, filing, editing and removing a video is Admin's alone, the YouTube link parse and reparse on edit, the required fields, the no-future date, and that no card links out to YouTube |
 
 Every named route but Laravel's two internal `storage.local` ones is exercised.
 

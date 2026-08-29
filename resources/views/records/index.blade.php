@@ -21,9 +21,8 @@
      :class="dragging ? 'border-accent ring-2 ring-accent/20' : 'border-ink-200'">
 
     <div>
-        <h2 class="text-sm font-semibold text-ink-900">Unggah formulir terisi</h2>
-        <p class="mt-0.5 text-xs text-ink-600">PDF hasil pindai yang sudah ditandatangani. Pilih SOP dan formulirnya, lalu tambahkan berkas — maksimal 100 MB per berkas.</p>
-        <p class="mt-1 text-xs text-ink-400">Seret berkas ke mana saja di dalam kartu ini, atau gunakan bidang unggah di bawah.</p>
+        <h2 class="text-md font-semibold text-ink-900">Unggah formulir terisi</h2>
+        <p class="mt-0.5 text-xs text-ink-600">Pilih SOP dan formulirnya, lalu tambahkan dokumen — maksimal 100 MB per dokumen.</p>
     </div>
 
     {{-- Stacked, Formulir under SOP (2026-08-27). Side by side the two read
@@ -76,7 +75,7 @@
             <span class="block text-sm text-ink-800">
                 Seret berkas ke sini atau <span class="font-medium text-accent">pilih dari komputer</span>
             </span>
-            <span class="mt-0.5 block text-xs text-ink-400">PDF saja · maksimal 100 MB per berkas · boleh beberapa sekaligus</span>
+            <span class="mt-0.5 block text-xs text-ink-400">PDF saja · maksimal 100 MB per dokumen</span>
         </span>
 
         {{-- The gate, stated where the click would have happened rather than

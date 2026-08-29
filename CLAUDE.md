@@ -122,6 +122,19 @@ one definition so the two screens cannot disagree about a term.
   PDF for templates (PDF joined the set 2026-08-28 — keep the `mimes` rule, the
   `accept` attribute on both upload buttons and `templateDrop`'s extension list
   in step, or a drop refuses what a click would have taken).
+- **The video gallery holds no file.** A video lives on YouTube; `videos` stores
+  the metadata plus the eleven-character id every embed, thumbnail and share
+  link is built from, which is why that table has no `file_path`, `file_size` or
+  `mime_type`. `Video::youtubeId()` is the one definition of a valid link — the
+  `youtubeId` helper in `app.js` mirrors it so the upload form can preview as
+  you paste, but only the PHP one decides. The iframe `src` is always composed
+  from the stored id, never from the stored URL.
+- **Watching a video is open to every account; filing one is Admin's alone**,
+  and that is `can:administer` on the write routes rather than a `VideoPolicy`.
+  A policy could not express it: `Gate::before` hands every other ability to a
+  full-access role, so `create()` returning `isAdmin()` would still let HRD
+  upload. `administer` is the one ability that bypass excludes. Videos hang off
+  no SOP, so nothing here consults the grant matrix.
 
 ## UI conventions
 
@@ -130,7 +143,8 @@ one definition so the two screens cannot disagree about a term.
   still says English and is stale on this point. Code, comments, identifiers and
   commit messages stay English.
 - **One hue means one thing everywhere**: blue SOP, violet form, green record,
-  amber activity log, rose account, cyan grant; dashboard has no hue on purpose.
+  amber activity log, rose account, cyan grant, magenta video; dashboard has no
+  hue on purpose.
   Tokens and reasoning live in `resources/css/app.css`; the route→area map is the
   `$areas` array in `resources/views/layouts/app.blade.php`, read by both the nav
   bar and the heading badge. Hues belong to **icons and their chips only** —
@@ -142,6 +156,16 @@ one definition so the two screens cannot disagree about a term.
 - `partials/action-view.blade.php` is the labelled read control, beside
   `action-download` in an Aksi column. `$blank` opens a new tab and is right for
   a PDF read inline; a link to another page of this application leaves it off.
+- **An edit screen's delete lives in the card, as a button** (2026-08-29). It
+  was a red text link under the card, which read as a footnote rather than as
+  one of the two things the screen does. A delete posts to another route with
+  another verb and cannot be nested inside the edit form, so it is two halves:
+  `partials/delete-form` renders the empty form after the card, and
+  `partials/action-delete-button` renders the button inside the card's button
+  row, reaching it by id through the HTML `form` attribute — the same mechanism
+  the activity log's bulk delete uses. Both halves must be on the page or the
+  button is inert; the ids are matched by hand, so keep them in step. The button
+  carries `ml-auto`: a permanent delete must not sit next to Simpan perubahan.
 - `partials/action-upload.blade.php` is the one single-file upload control
   (`$name`, `$accept`, `$component`). `$component` names the Alpine drop handler
   — `templateDrop` or `documentDrop`, both built by the `fileDrop` factory in
@@ -149,13 +173,37 @@ one definition so the two screens cannot disagree about a term.
   the right types and the drop has to fill the right input when two upload forms
   share a page.
 - `.sheet` is the spreadsheet grid the whole archive is read through; it is
-  deliberately left out of the colour system.
+  deliberately left out of the colour system. The video gallery is the one
+  screen that is not a sheet — a video is read by looking at it, so it is cards.
+- The gallery's play/pause and fullscreen controls are the `videoPlayer`
+  component in `app.js`. Play and pause are `postMessage` commands to the
+  YouTube frame (which is why `embedUrl()` carries `enablejsapi=1`), and the
+  label follows the player's own reported state rather than the last click, so
+  YouTube's built-in controls cannot desync it. No YouTube script is loaded.
+- **The card offers no way out to YouTube** (2026-08-29): no share control and
+  no watch link, which is why `Video` has an `embedUrl()` and no `watchUrl()`
+  and why the pasted `youtube_url` is stored but never printed. The gallery is
+  where a company video is watched. What the embedded player still shows of
+  YouTube's own cannot be turned off from here — `modestbranding` has been
+  ignored since 2023 and no supported parameter removes it.
 - **The master list finder is one box and two filters** (`sops/_finder`, the
-  `templateFinder` Alpine component). The box is a substring question over the
-  form rows' `data-hay`; Kode SOP and Kategori are equality questions over
-  `data-sop` and `data-kategori`. All three narrow the server-queried uploads
-  half too, through the `?fragment=1` query — keep the two halves reading the
-  same three parameters or the screen answers itself twice.
+  `templateFinder` Alpine component). The box is a substring question over a
+  row's `data-hay`; Kode SOP and Kategori are equality questions over `data-sop`
+  and `data-kategori`. All three narrow the server-queried uploads half too,
+  through the `?fragment=1` query — keep the halves reading the same three
+  parameters or the screen answers itself twice.
+- **Three blocks narrow together, in the order the screen reads**: the master
+  list's own SOP table, the form rows under it, then the uploads. The SOP table
+  filters in place (`sopTable` in `app.js`) instead of being swapped out whole
+  (2026-08-29). Matching lives on the `finder` **store**, not in
+  `templateFinder`: two tables keep their own row lists and a second copy of the
+  rule would let one answer a term the other ignores.
+- **The screen is one Alpine component in three files**: `sops/index` carries the
+  `x-data="templateFinder(...)"` wrapper — the controls (`sops/_finder`), the
+  master list, then the answers (`sops/_finder-results`) — because Alpine scope
+  is DOM scope and the SOP table sits between the box and the results. Rows are
+  marked `data-row="sop"` or `data-row="form"`, and each component scans only its
+  own: the two row sets share one element.
 
 ## Tests
 

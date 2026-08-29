@@ -238,6 +238,37 @@ class DashboardTest extends TestCase
         $this->assertSame(1, substr_count($content, $form->codeWithRevision()));
     }
 
+    /**
+     * The dashboard's tables wear the quiet header (2026-08-29): its two panels
+     * already carry their own titled header bars, and the accent band under one
+     * of those read as a second heading. Every other sheet in the archive keeps
+     * the band, because there the table is the page.
+     */
+    public function test_the_panels_wear_the_quiet_table_header(): void
+    {
+        $this->sopWithRecords('SOP-HSE-01', 1);
+        ActivityLog::create([
+            'user_id' => null,
+            'action' => 'upload',
+            'subject_type' => 'Record',
+            'subject_id' => 1,
+            'description' => 'Mengunggah sesuatu',
+        ]);
+
+        $admin = $this->admin();
+
+        $dashboard = $this->actingAs($admin)->get(route('dashboard'))->getContent();
+
+        // Both panels, so a table added later does not quietly keep the band.
+        $this->assertSame(2, substr_count($dashboard, 'sheet sheet-quiet'));
+
+        // And nowhere else: the master list is the page its table is on.
+        $this->assertStringNotContainsString(
+            'sheet-quiet',
+            $this->actingAs($admin)->get(route('sops.index'))->getContent()
+        );
+    }
+
     public function test_the_dashboard_is_behind_authentication(): void
     {
         $this->get(route('dashboard'))->assertRedirect(route('login'));

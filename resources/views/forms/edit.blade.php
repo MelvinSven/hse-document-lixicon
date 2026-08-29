@@ -19,17 +19,25 @@
         @method('PUT')
         @include('forms._fields', ['form' => $form])
 
-        <div class="flex gap-2 pt-2">
+        <div class="flex flex-wrap items-center gap-2 pt-2">
             <button type="submit" class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Simpan perubahan</button>
             <a href="{{ route('forms.show', $form) }}" class="rounded-md border border-ink-200 px-4 py-2 text-sm text-ink-800 transition hover:bg-ink-50">Batal</a>
+
+            {{-- Submits the detached form below. The controller refuses while
+                 the form still holds records and answers withErrors, which
+                 partials.flash renders. --}}
+            @include('partials.action-delete-button', [
+                'form' => 'form-delete',
+                'label' => 'Hapus formulir ini',
+            ])
         </div>
+
+        <p class="text-xs text-ink-600">Penghapusan hanya bisa dilakukan selama formulir tidak memiliki arsip dokumen.</p>
     </form>
 
-    <form action="{{ route('forms.destroy', $form) }}" method="POST" class="mt-6 max-w-2xl"
-          onsubmit="return confirm('Hapus formulir ini secara permanen?');">
-        @csrf
-        @method('DELETE')
-        <button type="submit" class="text-sm text-red-700 hover:underline">Hapus formulir ini</button>
-        <p class="mt-1 text-xs text-ink-600">Hanya bisa dilakukan selama formulir tidak memiliki arsip dokumen.</p>
-    </form>
+    @include('partials.delete-form', [
+        'id' => 'form-delete',
+        'action' => route('forms.destroy', $form),
+        'confirm' => 'Hapus formulir ini secara permanen?',
+    ])
 @endsection

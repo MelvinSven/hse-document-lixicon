@@ -460,70 +460,21 @@ Alpine.data('documentDrop', fileDrop(
  * its haystack is fixed to an item's code and name, and the comboboxes depend
  * on that.
  */
-Alpine.store('finder', { active: false });
-
 /**
- * How long the box waits after the last keystroke before it refetches the
- * uploads. Enter stopped being required on 2026-08-26; this is what keeps that
- * from meaning one query per character.
+ * The three controls, and the one definition of what they match.
  *
- * 300ms is under the pause between words for a touch typist, so a whole phrase
- * usually costs one request, while a considered term still answers before the
- * hand leaves the keyboard.
+ * It lives on the store rather than inside templateFinder because two tables
+ * filter against one term — the master list's SOP rows and the finder's form
+ * rows — and each keeps its own row list. A second copy of this rule is exactly
+ * the thing that would let one table answer a word the other one ignores. The
+ * component owns the inputs and writes them here; everything that filters reads
+ * them from here.
  */
-const FINDER_DEBOUNCE_MS = 300;
-
-// The three controls the page was fetched with are passed in, and the master
-// list's own URL with it: the form rows filter locally, and the uploads half is
-// refetched from that URL with ?fragment=1.
-//
-// Kode SOP and Kategori became filters on 2026-08-27. They narrow the same two
-// halves the box does, which is why every row carries data-sop and (for an
-// Admin) data-kategori beside its haystack: the term is a substring question,
-// the filters are equality ones, and mixing them into one string made
-// "SOP-HSE-01" match every form code beneath it.
-Alpine.data('templateFinder', ({ term = '', sop = '', kategori = '', url = '' } = {}) => ({
-    q: term,
-    sopCode: sop,
-    kategori,
-    rows: [],
-    // What the uploads block on the page is currently answering, as the query
-    // string that produced it. Set in init() from the server-rendered controls,
-    // so the first change is the first fetch.
-    fetched: '',
-    searching: false,
-    timer: null,
-    controller: null,
-
-    init() {
-        this.rows = [...this.$el.querySelectorAll('[data-hay]')].map((row) => ({
-            hay: row.dataset.hay,
-            sop: row.dataset.sop ?? '',
-            // Pipe-joined server side: a role name may contain spaces, so this
-            // cannot be split on whitespace the way the term is.
-            kategori: (row.dataset.kategori ?? '').split('|').filter(Boolean),
-        }));
-
-        this.fetched = this.query;
-
-        // The SOP table lives outside this component and steps aside while a
-        // search is running, so whether anything is being asked has to be
-        // readable from there. Set once here as well as watched: $watch does not
-        // fire for controls that arrived prefilled.
-        Alpine.store('finder').active = this.active;
-
-        for (const field of ['q', 'sopCode', 'kategori']) {
-            this.$watch(field, () => {
-                Alpine.store('finder').active = this.active;
-                this.schedule();
-            });
-        }
-    },
-
-    /** Whether any of the three controls is asking something. */
-    get active() {
-        return this.q.trim() !== '' || this.sopCode !== '' || this.kategori !== '';
-    },
+Alpine.store('finder', {
+    active: false,
+    q: '',
+    sopCode: '',
+    kategori: '',
 
     get terms() {
         return this.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -546,13 +497,130 @@ Alpine.data('templateFinder', ({ term = '', sop = '', kategori = '', url = '' } 
         return this.terms.every((term) => row.hay.includes(term));
     },
 
+    /** A row's own element, read straight off it by x-show. */
+    matchesRow(el) {
+        return this.matches(this.read(el));
+    },
+
+    /** The three attributes every filterable row carries, as a plain object. */
+    read(el) {
+        return {
+            hay: el.dataset.hay ?? '',
+            sop: el.dataset.sop ?? '',
+            // Pipe-joined server side: a role name may contain spaces, so this
+            // cannot be split on whitespace the way the term is.
+            kategori: (el.dataset.kategori ?? '').split('|').filter(Boolean),
+        };
+    },
+});
+
+/**
+ * The master list's own SOP table, which filters in place.
+ *
+ * Until 2026-08-29 it stepped aside whole while the box had a query, so a term
+ * that named an SOP — its code, its name, the procedure's filename — answered
+ * with the forms beneath it and never with the row itself, and an SOP holding
+ * no forms could not be found at all. It now stays where it is, above the form
+ * rows, and hides the rows that do not match the same way they do.
+ *
+ * It sits inside templateFinder's element, so it takes only the rows marked
+ * data-row="sop" — the form rows are that component's to count. Read once here
+ * rather than per keystroke; matching itself is the store's, so the two tables
+ * cannot disagree about a term.
+ */
+Alpine.data('sopTable', () => ({
+    rows: [],
+
+    init() {
+        this.rows = [...this.$el.querySelectorAll('[data-row="sop"]')].map((row) => Alpine.store('finder').read(row));
+    },
+
+    matchesRow(el) {
+        return Alpine.store('finder').matchesRow(el);
+    },
+
+    count() {
+        return this.rows.filter((row) => Alpine.store('finder').matches(row)).length;
+    },
+}));
+
+/**
+ * How long the box waits after the last keystroke before it refetches the
+ * uploads. Enter stopped being required on 2026-08-26; this is what keeps that
+ * from meaning one query per character.
+ *
+ * 300ms is under the pause between words for a touch typist, so a whole phrase
+ * usually costs one request, while a considered term still answers before the
+ * hand leaves the keyboard.
+ */
+const FINDER_DEBOUNCE_MS = 300;
+
+// The three controls the page was fetched with are passed in, and the master
+// list's own URL with it: the form rows filter locally, and the uploads half is
+// refetched from that URL with ?fragment=1. Its element is the whole screen
+// (sops/index), not just the box — the SOP table between the box and the results
+// runs its own component and Alpine scope is DOM scope — so the row scan below
+// takes data-row="form" rather than every haystack under it.
+//
+// Kode SOP and Kategori became filters on 2026-08-27. They narrow the same two
+// halves the box does, which is why every row carries data-sop and (for an
+// Admin) data-kategori beside its haystack: the term is a substring question,
+// the filters are equality ones, and mixing them into one string made
+// "SOP-HSE-01" match every form code beneath it.
+Alpine.data('templateFinder', ({ term = '', sop = '', kategori = '', url = '' } = {}) => ({
+    q: term,
+    sopCode: sop,
+    kategori,
+    rows: [],
+    // What the uploads block on the page is currently answering, as the query
+    // string that produced it. Set in init() from the server-rendered controls,
+    // so the first change is the first fetch.
+    fetched: '',
+    searching: false,
+    timer: null,
+    controller: null,
+
+    init() {
+        this.rows = [...this.$el.querySelectorAll('[data-row="form"]')].map((row) => Alpine.store('finder').read(row));
+
+        this.fetched = this.query;
+
+        // The master list's own table filters against these too, from its own
+        // component, so the controls have to be readable from outside this one.
+        // Published once here as well as watched: $watch does not fire for
+        // controls that arrived prefilled.
+        this.publish();
+
+        for (const field of ['q', 'sopCode', 'kategori']) {
+            this.$watch(field, () => {
+                this.publish();
+                this.schedule();
+            });
+        }
+    },
+
+    /** The inputs as the store reads them. The store owns the matching. */
+    publish() {
+        const store = Alpine.store('finder');
+
+        store.q = this.q;
+        store.sopCode = this.sopCode;
+        store.kategori = this.kategori;
+        store.active = this.active;
+    },
+
+    /** Whether any of the three controls is asking something. */
+    get active() {
+        return this.q.trim() !== '' || this.sopCode !== '' || this.kategori !== '';
+    },
+
+    matches(row) {
+        return Alpine.store('finder').matches(row);
+    },
+
     /** The row's own element, read straight off it by x-show. */
     matchesRow(el) {
-        return this.matches({
-            hay: el.dataset.hay,
-            sop: el.dataset.sop ?? '',
-            kategori: (el.dataset.kategori ?? '').split('|').filter(Boolean),
-        });
+        return Alpine.store('finder').matchesRow(el);
     },
 
     count() {
@@ -746,6 +814,182 @@ Alpine.data('activityBulk', (ids = []) => ({
         if (!window.confirm(message)) {
             event.preventDefault();
         }
+    },
+}));
+
+/**
+ * The video gallery.
+ *
+ * Nothing is uploaded here: a video lives on YouTube and this archive holds
+ * only the link. Which is what the two components below are for — reading an
+ * id out of whatever link was pasted, and driving the embedded player from the
+ * page's own controls.
+ */
+
+/** Where every embed, preview and player command is addressed. */
+const YOUTUBE_ORIGIN = 'https://www.youtube.com';
+
+/**
+ * The eleven characters a YouTube link is really carrying, or null.
+ *
+ * This mirrors Video::youtubeId in PHP and the two have to be changed together
+ * — but only that one decides anything. This copy exists so the upload form can
+ * show a preview as the link is pasted; the store route parses the link again
+ * and stores its own answer.
+ */
+const youtubeId = (value) => {
+    const url = (value ?? '').trim();
+
+    if (url === '') {
+        return null;
+    }
+
+    // Pasted on its own. Checked first: an id is also a legal path segment, so
+    // the patterns below would never see it.
+    if (/^[A-Za-z0-9_-]{11}$/.test(url)) {
+        return url;
+    }
+
+    const patterns = [
+        /(?:youtube\.com|youtube-nocookie\.com)\/(?:watch\?(?:[^\s]*&)?v=|embed\/|shorts\/|live\/|v\/)([A-Za-z0-9_-]{11})/i,
+        /youtu\.be\/([A-Za-z0-9_-]{11})/i,
+    ];
+
+    for (const pattern of patterns) {
+        const match = url.match(pattern);
+
+        if (match) {
+            return match[1];
+        }
+    }
+
+    return null;
+};
+
+/**
+ * The upload form's live preview.
+ *
+ * The link field is the only input this watches. Everything else on that form
+ * is a plain field posted the ordinary way, so the form still submits correctly
+ * with no JavaScript at all — the preview is the only thing that goes missing.
+ */
+Alpine.data('videoForm', ({ url = '' } = {}) => ({
+    url,
+
+    get videoId() {
+        return youtubeId(this.url);
+    },
+
+    /**
+     * Built from the parsed id, never from the pasted text: the preview frame's
+     * src must not be something a person typed. Empty while nothing parses,
+     * which is also when the preview is hidden.
+     */
+    get previewUrl() {
+        return this.videoId ? YOUTUBE_ORIGIN + '/embed/' + this.videoId + '?rel=0&playsinline=1' : '';
+    },
+}));
+
+/**
+ * One card's player controls: play/pause and fullscreen.
+ *
+ * Deliberately no share and no link out. The gallery is where a company video
+ * is watched; handing every reader the YouTube URL would make the archive a
+ * directory of links to somewhere the company does not control who watches.
+ * What the embedded player still shows of YouTube's own is YouTube's to decide.
+ *
+ * The player is a YouTube iframe, so play and pause are postMessage commands
+ * rather than method calls. The embed carries enablejsapi=1 (see
+ * Video::embedUrl) which is what makes that channel exist; no YouTube script is
+ * loaded, because the handful of commands used here do not need one.
+ *
+ * State is listened for rather than assumed. Pressing YouTube's own play button
+ * inside the frame would otherwise leave this card's label saying "Putar" over
+ * a playing video, which is worse than having no label at all. The handshake is
+ * the same one the widget API sends: announce ourselves on load, then read the
+ * playerState out of what comes back.
+ *
+ * Fullscreen is asked of the frame itself rather than of the card, so what
+ * fills the screen is the video and not a white box with a video in it.
+ */
+Alpine.data('videoPlayer', () => ({
+    playing: false,
+    listener: null,
+
+    init() {
+        // Bound once and kept, because removeEventListener needs the same
+        // reference destroy() was given. A card that is paged away from and
+        // never cleaned up would keep answering messages for a frame that has
+        // gone.
+        this.listener = (event) => this.onMessage(event);
+        window.addEventListener('message', this.listener);
+    },
+
+    destroy() {
+        window.removeEventListener('message', this.listener);
+    },
+
+    /**
+     * Announce this page as a listener, on the frame's load event. Until this
+     * is sent the player reports nothing, and the play/pause label would only
+     * ever follow this card's own buttons.
+     */
+    listen() {
+        this.post({ event: 'listening', channel: 'widget' });
+    },
+
+    /**
+     * Only messages from the YouTube player in this card's own frame. The
+     * origin check is what keeps any other frame on the page from writing this
+     * card's state; the source check is what keeps the other cards' players
+     * from doing it.
+     */
+    onMessage(event) {
+        if (event.origin !== YOUTUBE_ORIGIN || event.source !== this.$refs.frame?.contentWindow) {
+            return;
+        }
+
+        let data;
+
+        try {
+            data = JSON.parse(event.data);
+        } catch {
+            // The player also sends messages that are not JSON. Not ours.
+            return;
+        }
+
+        const state = data?.info?.playerState;
+
+        // 1 playing, 3 buffering — both are "the user has asked for this to
+        // run", which is what the button label is about. Anything else is not.
+        if (typeof state === 'number') {
+            this.playing = state === 1 || state === 3;
+        }
+    },
+
+    post(message) {
+        this.$refs.frame?.contentWindow?.postMessage(JSON.stringify(message), YOUTUBE_ORIGIN);
+    },
+
+    command(func) {
+        this.post({ event: 'command', func, args: [] });
+    },
+
+    /**
+     * Optimistic: the label flips now and is corrected by the player's own
+     * report a moment later. Waiting for that report would leave the button
+     * looking unpressed for as long as the frame takes to answer.
+     */
+    toggle() {
+        this.command(this.playing ? 'pauseVideo' : 'playVideo');
+        this.playing = !this.playing;
+    },
+
+    fullscreen() {
+        const frame = this.$refs.frame;
+
+        // webkitRequestFullscreen is still the only one older Safari answers to.
+        (frame?.requestFullscreen ?? frame?.webkitRequestFullscreen)?.call(frame);
     },
 }));
 

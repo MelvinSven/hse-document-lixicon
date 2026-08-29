@@ -60,18 +60,31 @@
             <div class="flex justify-between gap-4"><dt class="text-ink-600">Diunggah oleh</dt><dd class="text-ink-800">{{ $record->uploader?->name ?? 'tidak diketahui' }}</dd></div>
         </dl>
 
-        <div class="flex gap-2 pt-2">
+        {{-- The warning keeps its own red block, and keeps it inside the card
+             now that the button has moved into the row below. This is the one
+             delete in the archive that destroys a file and writes no record of
+             having done so (SPEC.md §8), so it is the one that has to say more
+             than its own button label. --}}
+        <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3">
+            <h2 class="text-sm font-semibold text-red-900">Hapus arsip dokumen</h2>
+            <p class="mt-1 text-xs text-red-800">Permanen. Berkas PDF dihapus dari penyimpanan dan tidak ada catatan penghapusan yang disimpan — lihat SPEC.md §8.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-2">
             <button type="submit" class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Simpan perubahan</button>
             <a href="{{ route('forms.show', $record->form) }}" class="rounded-md border border-ink-200 px-4 py-2 text-sm text-ink-800 transition hover:bg-ink-50">Batal</a>
+
+            {{-- Submits the detached form below. --}}
+            @include('partials.action-delete-button', [
+                'form' => 'record-delete',
+                'label' => 'Hapus permanen',
+            ])
         </div>
     </form>
 
-    <form action="{{ route('records.destroy', $record) }}" method="POST" class="mt-6 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-5"
-          onsubmit="return confirm('Hapus arsip dokumen ini secara permanen? Berkas PDF dimusnahkan dan tidak ada catatan yang disimpan.');">
-        @csrf
-        @method('DELETE')
-        <h2 class="text-sm font-semibold text-red-900">Hapus arsip dokumen</h2>
-        <p class="mt-1 text-xs text-red-800">Permanen. Berkas PDF dihapus dari penyimpanan dan tidak ada catatan penghapusan yang disimpan — lihat SPEC.md §8.</p>
-        <button type="submit" class="mt-3 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-red-800">Hapus permanen</button>
-    </form>
+    @include('partials.delete-form', [
+        'id' => 'record-delete',
+        'action' => route('records.destroy', $record),
+        'confirm' => 'Hapus arsip dokumen ini secara permanen? Berkas PDF dimusnahkan dan tidak ada catatan yang disimpan.',
+    ])
 @endsection

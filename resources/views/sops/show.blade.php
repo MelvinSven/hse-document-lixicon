@@ -46,12 +46,10 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="text-sm font-semibold text-ink-900">Dokumen SOP</h2>
-                <p class="mt-0.5 text-xs text-ink-600">Prosedur yang sudah ditandatangani dan dipindai, dalam bentuk PDF. Setiap unggahan disimpan; yang terbaru adalah yang ditawarkan di Master List.</p>
+                <p class="mt-0.5 text-xs text-ink-600">Prosedur yang sudah discan dalam bentuk PDF.</p>
                 @if ($canFileDocument)
-                    <p class="mt-1 text-xs text-ink-400">
-                        Unggahan dicatat pada revisi <span class="font-mono text-ink-600">{{ $sop->current_revision }}</span> — mengunggah ulang memperbaiki berkasnya, bukan menerbitkan revisi baru.
-                    </p>
-                    <p class="mt-1 text-xs text-ink-400" x-show="!error">Seret berkas ke kartu ini untuk mengunggah.</p>
+                    
+                    <p class="mt-1 text-xs text-ink-400" x-show="!error">Seret dokumen ke kartu ini untuk mengunggah.</p>
                 @endif
                 <p x-cloak x-show="error" x-text="error" class="mt-1 text-xs text-red-700"></p>
             </div>
