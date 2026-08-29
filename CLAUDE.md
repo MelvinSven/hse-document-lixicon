@@ -129,6 +129,13 @@ one definition so the two screens cannot disagree about a term.
   `youtubeId` helper in `app.js` mirrors it so the upload form can preview as
   you paste, but only the PHP one decides. The iframe `src` is always composed
   from the stored id, never from the stored URL.
+- **The gallery's two controls are answered on the server** — Judul as a
+  substring, Proyek as equality, the same split the master list draws. Not
+  filtered in the browser like the master list's form rows: the gallery
+  paginates at twelve, and narrowing the page you are on answers a different
+  question from the one asked. The Proyek options are built from the projects
+  actually filed, so the list can never offer an empty answer, and both
+  controls are `appends()`-ed onto the page links.
 - **Watching a video is open to every account; filing one is Admin's alone**,
   and that is `can:administer` on the write routes rather than a `VideoPolicy`.
   A policy could not express it: `Gate::before` hands every other ability to a
