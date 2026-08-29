@@ -2,7 +2,10 @@
 
 @section('title', 'Video')
 @section('heading', 'Video')
-@section('subheading', $videos->total().' video')
+{{-- The filtered count, and what it was narrowed from, so a short gallery reads
+     as a filter doing its job rather than as an archive that lost most of
+     itself. --}}
+@section('subheading', $asked ? $videos->total().' dari '.$total.' video' : $total.' video')
 
 @section('actions')
     {{-- Admin only, and the route says so too. This just keeps a button off the
@@ -14,10 +17,61 @@
 @endsection
 
 @section('content')
+    {{-- Two controls, and both are the server's to answer: the gallery
+         paginates, so filtering the twelve cards on screen would answer a
+         different question from the one asked. A plain GET form for exactly
+         that reason — no Alpine, no fetch, and it works with no JavaScript at
+         all. Rendered whether or not anything matched, or filtering to nothing
+         would take away the control that got you there. --}}
+    <form method="GET" action="{{ route('videos.index') }}" x-data="{}"
+          class="mb-6 flex flex-wrap items-center gap-3">
+        <div class="min-w-64 flex-1">
+            <label for="video-search" class="sr-only">Cari judul video</label>
+            <div class="relative">
+                {{-- The glyph turns colour once the box is answering something,
+                     as the master list's does. --}}
+                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 transition {{ $term !== '' ? 'text-video-600' : 'text-ink-400' }}">
+                    @include('partials.icon', ['name' => 'search', 'class' => 'h-[18px] w-[18px]'])
+                </span>
+                <input id="video-search" type="search" name="q" value="{{ $term }}" autocomplete="off"
+                       placeholder="Cari judul video…"
+                       class="w-full rounded-md border border-ink-200 bg-white py-2 pl-10 pr-3 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+            </div>
+        </div>
+
+        {{-- Projects are picked, not typed, and the list is built from what is
+             actually filed — so it can never offer an answer of nothing. It
+             submits on change: a select that needs a second click to take
+             effect reads as broken. --}}
+        <div>
+            <label for="video-proyek" class="sr-only">Proyek</label>
+            <select id="video-proyek" name="proyek" x-on:change="$el.form.submit()"
+                    class="rounded-md border border-ink-200 bg-white py-2 pl-3 pr-8 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+                <option value="">Semua Proyek</option>
+                @foreach ($projects as $name)
+                    <option value="{{ $name }}" @selected($proyek === $name)>{{ $name }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        {{-- A real submit, always on screen: the box answers on Enter, but a
+             form with two controls and no button reads as unfinished. --}}
+        <button type="submit" class="rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Cari</button>
+
+        @if ($asked)
+            <a href="{{ route('videos.index') }}" class="rounded-md border border-ink-200 bg-white px-3 py-2 text-sm text-ink-600 transition hover:bg-ink-50 hover:text-ink-900">Bersihkan</a>
+        @endif
+    </form>
+
     @if ($videos->isEmpty())
+        {{-- Two different sentences: an empty archive is an invitation, an
+             empty answer is a dead end, and telling them apart is the
+             difference between "add the first one" and "try another word". --}}
         @include('partials.empty', [
             'icon' => 'video',
-            'message' => 'Belum ada video di galeri.',
+            'message' => $asked
+                ? 'Tidak ada video yang cocok dengan pencarian itu.'
+                : 'Belum ada video di galeri.',
         ])
     @else
         {{-- Cards rather than a sheet. This is the one screen of the archive
@@ -55,7 +109,12 @@
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-600">
                             <span class="tnum">{{ $video->video_date->translatedFormat('d M Y') }}</span>
                             <span class="text-ink-200">&middot;</span>
-                            <span class="rounded bg-ink-50 px-1.5 py-0.5 text-ink-800">{{ $video->proyek }}</span>
+                            {{-- The area's own wash, at the 10% the navigation
+                                 chip uses. Grey said nothing about what this
+                                 is; magenta says it belongs to the video
+                                 screen, which is the one hue rule this
+                                 application has. --}}
+                            <span class="rounded bg-video-600/10 px-1.5 py-0.5 text-ink-800">{{ $video->proyek }}</span>
                         </div>
 
                         @if ($video->description)

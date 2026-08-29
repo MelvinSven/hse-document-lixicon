@@ -422,6 +422,109 @@ class VideoGalleryTest extends TestCase
         $this->assertDatabaseCount('videos', 0);
     }
 
+    public function test_the_box_searches_the_title(): void
+    {
+        Video::factory()->create(['title' => 'Induksi K3']);
+        Video::factory()->create(['title' => 'Profil Perusahaan']);
+
+        $this->actingAs($this->member())
+            ->get(route('videos.index', ['q' => 'induksi']))
+            ->assertOk()
+            ->assertSee('Induksi K3')
+            ->assertDontSee('Profil Perusahaan');
+    }
+
+    /**
+     * Proyek is an equality question, not a substring one — it is picked from a
+     * list, and answering it loosely would let one project quietly stand for
+     * another whose name begins the same way.
+     */
+    public function test_the_project_filter_is_exact(): void
+    {
+        Video::factory()->create(['title' => 'Serah Terima', 'proyek' => 'Cikarang']);
+        Video::factory()->create(['title' => 'Progres Bulanan', 'proyek' => 'Cikarang Plant 2']);
+
+        $this->actingAs($this->member())
+            ->get(route('videos.index', ['proyek' => 'Cikarang']))
+            ->assertOk()
+            ->assertSee('Serah Terima')
+            ->assertDontSee('Progres Bulanan');
+    }
+
+    public function test_the_two_controls_narrow_together(): void
+    {
+        Video::factory()->create(['title' => 'Induksi K3', 'proyek' => 'Head Office']);
+        Video::factory()->create(['title' => 'Induksi K3', 'proyek' => 'Cikarang']);
+        Video::factory()->create(['title' => 'Profil Perusahaan', 'proyek' => 'Head Office']);
+
+        $response = $this->actingAs($this->member())
+            ->get(route('videos.index', ['q' => 'induksi', 'proyek' => 'Head Office']))
+            ->assertOk();
+
+        $this->assertSame(1, $response->viewData('videos')->total());
+    }
+
+    /**
+     * The options are built from what is actually filed, so the list can never
+     * offer an answer of nothing — and one project holding three videos is one
+     * option, not three.
+     */
+    public function test_the_project_options_are_the_projects_on_file(): void
+    {
+        Video::factory()->count(3)->create(['proyek' => 'Head Office']);
+        Video::factory()->create(['proyek' => 'Cikarang']);
+
+        $projects = $this->actingAs($this->member())
+            ->get(route('videos.index'))
+            ->assertOk()
+            ->viewData('projects');
+
+        $this->assertSame(['Cikarang', 'Head Office'], $projects->all());
+    }
+
+    public function test_both_controls_travel_with_the_page_links(): void
+    {
+        Video::factory()->count(13)->create(['title' => 'Induksi K3', 'proyek' => 'Head Office']);
+
+        $html = $this->actingAs($this->member())
+            ->get(route('videos.index', ['q' => 'induksi', 'proyek' => 'Head Office']))
+            ->assertOk()
+            ->getContent();
+
+        // Page two must answer the same question page one did.
+        $this->assertStringContainsString('q=induksi', $html);
+        $this->assertStringContainsString('page=2', $html);
+    }
+
+    /**
+     * An empty archive and an empty answer are different sentences: one is an
+     * invitation to file the first video, the other is "try another word".
+     */
+    public function test_an_empty_answer_reads_differently_from_an_empty_gallery(): void
+    {
+        $member = $this->member();
+
+        $this->actingAs($member)
+            ->get(route('videos.index'))
+            ->assertSee('Belum ada video di galeri.');
+
+        Video::factory()->create(['title' => 'Induksi K3']);
+
+        $this->actingAs($member)
+            ->get(route('videos.index', ['q' => 'tidak ada yang begini']))
+            ->assertSee('Tidak ada video yang cocok dengan pencarian itu.')
+            ->assertDontSee('Belum ada video di galeri.');
+    }
+
+    public function test_the_clear_control_appears_only_while_something_is_asked(): void
+    {
+        Video::factory()->create();
+        $member = $this->member();
+
+        $this->actingAs($member)->get(route('videos.index'))->assertDontSee('Bersihkan');
+        $this->actingAs($member)->get(route('videos.index', ['q' => 'induksi']))->assertSee('Bersihkan');
+    }
+
     public function test_the_newest_video_is_listed_first(): void
     {
         Video::factory()->create(['title' => 'Yang Lama', 'video_date' => '2025-01-01']);

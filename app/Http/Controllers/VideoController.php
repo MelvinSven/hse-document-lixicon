@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Video;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,22 +28,60 @@ class VideoController extends Controller
     private const PER_PAGE = 12;
 
     /**
-     * The gallery itself, newest first.
+     * The gallery itself, newest first, narrowed by the two controls above it.
      *
      * Not scoped to a role: a video is company-wide, unlike an SOP, and
      * nothing here hangs off the grant matrix. Every account that may sign in
-     * may watch.
+     * may watch, and every account sees the same two filters.
+     *
+     * Answered on the server rather than in the browser, unlike the master
+     * list's form rows: the gallery paginates at twelve, and filtering the
+     * page you happen to be on would answer a different question from the one
+     * asked — "which videos match" is not "which of these twelve match".
      */
-    public function index(): View
+    public function index(Request $request): View
     {
+        // Judul is a substring question, Proyek an equality one — the same
+        // split the master list draws, and for the same reason: a project is
+        // picked from a list, and answering it by substring would let
+        // "Cikarang" quietly mean "Cikarang" and "Cikarang Plant 2" both.
+        $term = trim($request->string('q')->toString());
+        $proyek = trim($request->string('proyek')->toString());
+
         $videos = Video::with('uploader')
+            ->when($term !== '', fn (Builder $query) => $query->where('title', 'like', "%{$term}%"))
+            ->when($proyek !== '', fn (Builder $query) => $query->where('proyek', $proyek))
             ->orderByDesc('video_date')
             // Two videos filed under one date still have an order, and it is
             // the order they were filed in.
             ->orderByDesc('id')
-            ->paginate(self::PER_PAGE);
+            ->paginate(self::PER_PAGE)
+            // Both controls travel with every page link, or page two silently
+            // answers the unfiltered gallery.
+            ->appends(array_filter([
+                'q' => $term,
+                'proyek' => $proyek,
+            ], fn (string $value) => $value !== ''));
 
-        return view('videos.index', compact('videos'));
+        return view('videos.index', [
+            'videos' => $videos,
+            'term' => $term,
+            'proyek' => $proyek,
+            // Whether either control is asking anything. Decided here rather
+            // than in the view: the subheading needs it, and a @section() is
+            // evaluated where it is written, before the content section runs.
+            'asked' => $term !== '' || $proyek !== '',
+            // The filter's options: every project that actually has a video
+            // filed under it, so the list can never offer an empty answer.
+            'projects' => Video::query()
+                ->distinct()
+                ->orderBy('proyek')
+                ->pluck('proyek'),
+            // What the gallery holds before the controls narrowed it, for the
+            // subheading — "4 dari 30" says the filter is doing something,
+            // where a bare "4" reads as an archive that lost most of itself.
+            'total' => Video::count(),
+        ]);
     }
 
     public function create(): View
