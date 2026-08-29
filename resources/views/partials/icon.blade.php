@@ -101,6 +101,29 @@
             <path d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243"/>
             @break
 
+        {{-- The video gallery: a frame with the play triangle cut into it. --}}
+        @case('video')
+            <path d="M3.75 6.75A2.25 2.25 0 0 1 6 4.5h12a2.25 2.25 0 0 1 2.25 2.25v10.5A2.25 2.25 0 0 1 18 19.5H6a2.25 2.25 0 0 1-2.25-2.25V6.75Zm6.6 2.47a.6.6 0 0 0-.9.52v4.52a.6.6 0 0 0 .9.52l3.9-2.26a.6.6 0 0 0 0-1.04l-3.9-2.26Z"/>
+            @break
+
+        {{-- Start the player. Filled, not outlined: it is a state, not a shape. --}}
+        @case('play')
+            {{-- Filled rather than stroked: at 14px an outlined triangle reads
+                 as a smudge, and this one sits on a chip beside a stroked
+                 pause. fill overrides the root's fill="none". --}}
+            <path fill="currentColor" stroke="none" d="M6.75 5.6a.75.75 0 0 1 1.13-.65l10.2 6.4a.75.75 0 0 1 0 1.3l-10.2 6.4a.75.75 0 0 1-1.13-.65V5.6Z"/>
+            @break
+
+        {{-- Hold it where it is. --}}
+        @case('pause')
+            <path d="M9 5.25v13.5M15 5.25v13.5"/>
+            @break
+
+        {{-- Fill the screen: four corners pushing outward. --}}
+        @case('fullscreen')
+            <path d="M3.75 9V4.5a.75.75 0 0 1 .75-.75H9m6 0h4.5a.75.75 0 0 1 .75.75V9m0 6v4.5a.75.75 0 0 1-.75.75H15m-6 0H4.5a.75.75 0 0 1-.75-.75V15"/>
+            @break
+
         {{-- Nothing filed here yet: an empty tray, not a warning. --}}
         @case('empty')
             <path d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H6.911a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661Z"/>

@@ -287,6 +287,36 @@ class SopCrudTest extends TestCase
         $this->actingAs($this->admin())->get(route('sops.edit', $sop))->assertOk()->assertSee($sop->sop_code);
     }
 
+    /**
+     * The delete control moved into the edit card on 2026-08-29 and became a
+     * button rather than a red link under it. A form cannot be nested in
+     * another, so the button reaches its own form by id through the HTML `form`
+     * attribute — see partials/delete-form. Both halves have to be on the page
+     * or the button is inert, which is exactly the failure this catches.
+     */
+    public function test_the_delete_button_sits_in_the_card_and_carries_its_own_form(): void
+    {
+        $sop = Sop::factory()->create();
+
+        $html = $this->actingAs($this->admin())->get(route('sops.edit', $sop))->getContent();
+
+        $this->assertStringContainsString('form="sop-delete"', $html);
+        $this->assertStringContainsString('id="sop-delete"', $html);
+
+        // Inside the edit card: the button comes before the edit form closes,
+        // and the detached form comes after it. Anchored on the edit form's own
+        // action rather than on the first </form> on the page — the layout's
+        // logout form in the header comes first.
+        $opens = strpos($html, route('sops.update', $sop));
+        $closes = strpos($html, '</form>', $opens);
+        $button = strpos($html, 'form="sop-delete"');
+        $detached = strpos($html, 'id="sop-delete"');
+
+        $this->assertGreaterThan($opens, $button);
+        $this->assertLessThan($closes, $button);
+        $this->assertGreaterThan($closes, $detached);
+    }
+
     public function test_deletion_is_not_logged(): void
     {
         $sop = Sop::factory()->create();

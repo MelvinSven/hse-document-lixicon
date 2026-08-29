@@ -7,8 +7,8 @@ use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\Sop;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**

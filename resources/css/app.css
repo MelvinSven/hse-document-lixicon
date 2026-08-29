@@ -20,9 +20,9 @@
     /*
      * Entity hues. One hue means one thing everywhere in the application: blue
      * is an SOP, violet a form, green a filed upload, amber the activity log,
-     * rose an account, cyan a grant. A tile, a navigation link and a page
-     * heading about the same thing wear the same colour, so the archive can be
-     * read by hue before it is read by word.
+     * rose an account, cyan a grant, magenta a video. A tile, a navigation
+     * link and a page heading about the same thing wear the same colour, so the
+     * archive can be read by hue before it is read by word.
      *
      * The rule that keeps this from becoming a carnival: these belong to icons
      * and their chips, and nowhere else. Buttons, links, table headers and the
@@ -67,6 +67,14 @@
     --color-people-600: oklch(0.54 0.21 18);
 
     --color-grant-600: oklch(0.55 0.14 205);
+
+    /* Magenta, and it goes in the one gap the other six leave: violet stops at
+       310 and rose starts again at 18, so 344 is the furthest this can sit from
+       both. Every other opening on the wheel was inside 25 degrees of a hue
+       already spoken for, and two hues that close read as one colour someone
+       got wrong rather than as two subjects. */
+    --color-video-600: oklch(0.53 0.21 344);
+
     /* Table furniture. The grid line is deliberately far lighter than any
        border elsewhere: at every cell intersection a mid-grey reads as a
        heavy mesh rather than a ruled sheet. */
@@ -133,5 +141,34 @@
 
     .sheet tbody tr:last-child td {
         border-bottom-width: 0;
+    }
+
+    /*
+     * The quiet header, worn by the dashboard's two panels (2026-08-29).
+     *
+     * The accent band is right where a sheet is the screen — the master list,
+     * the uploads, the activity log — because there the table is the page and
+     * the band is what tells you where it starts. On the dashboard the table is
+     * a panel inside a card that already has its own titled header bar, and a
+     * solid blue rule under that bar read as a second heading competing with
+     * the first.
+     *
+     * So: white rather than the accent, ink text rather than white text, and
+     * the base sheet's 2px cap dropped for the same hairline the rest of the
+     * grid is ruled with — one border, all four sides, so nothing about the
+     * header row is drawn differently from the cells under it. What separates
+     * it from the first body row is the bold uppercase text, which is all it
+     * needs inside a card that has already said what the panel is. No hue at
+     * all, which is what the dashboard is meant to have.
+     *
+     * Written as .sheet.sheet-quiet so it outranks the rules above by
+     * specificity rather than by source order, which a reshuffle would break.
+     * The single `border` shorthand is what undoes the base rule's heavier
+     * bottom — a border-color alone would leave its 2px width standing.
+     */
+    .sheet.sheet-quiet thead th {
+        background-color: white;
+        color: var(--color-ink-800);
+        border: 1px solid var(--color-grid);
     }
 }

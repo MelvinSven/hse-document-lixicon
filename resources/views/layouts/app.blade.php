@@ -19,8 +19,8 @@
      *
      * Dashboard is deliberately the one without a hue. It is not an area of the
      * archive, it is the view of all of them at once, so it wears ink and white
-     * — which also keeps the six real hues reading as a set rather than seven
-     * colours competing along one bar.
+     * — which also keeps the real hues reading as a set rather than one more
+     * colour competing along the bar.
      *
      * Class names are written out in full rather than composed, because the
      * Tailwind scanner reads this file as text and would never find
@@ -38,6 +38,7 @@
         'log' => ['icon' => 'clock', 'nav' => 'text-log-600', 'chip' => 'bg-log-600/10', 'badge' => 'bg-log-600'],
         'people' => ['icon' => 'users', 'nav' => 'text-people-600', 'chip' => 'bg-people-600/10', 'badge' => 'bg-people-600'],
         'grant' => ['icon' => 'key', 'nav' => 'text-grant-600', 'chip' => 'bg-grant-600/10', 'badge' => 'bg-grant-600'],
+        'video' => ['icon' => 'video', 'nav' => 'text-video-600', 'chip' => 'bg-video-600/10', 'badge' => 'bg-video-600'],
     ];
 
     /* Activity, Users and Roles are admin-only. The routes enforce it; this only
@@ -46,6 +47,7 @@
         'dashboard' => ['Dashboard', 'home'],
         'sops.index' => ['Master List', 'sop'],
         'records.index' => ['Unggahan', 'record'],
+        'videos.index' => ['Video', 'video'],
     ];
 
     if (auth()->user()?->isAdmin()) {
@@ -73,6 +75,7 @@
         'forms.*' => 'form',
         'templates.*' => 'form',
         'records.*' => 'record',
+        'videos.*' => 'video',
         'search' => 'record',
     ] as $pattern => $candidate) {
         if (request()->routeIs($pattern)) {

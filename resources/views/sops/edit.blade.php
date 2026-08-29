@@ -17,17 +17,26 @@
         @method('PUT')
         @include('sops._fields', ['sop' => $sop])
 
-        <div class="flex items-center gap-2 pt-2">
+        <div class="flex flex-wrap items-center gap-2 pt-2">
             <button type="submit" class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Simpan perubahan</button>
             <a href="{{ route('sops.show', $sop) }}" class="rounded-md border border-ink-200 px-4 py-2 text-sm text-ink-800 transition hover:bg-ink-50">Batal</a>
+
+            {{-- Submits the detached form below. The controller refuses while
+                 the SOP still holds forms and answers withErrors, which
+                 partials.flash renders — the button does not know that and
+                 does not need to. --}}
+            @include('partials.action-delete-button', [
+                'form' => 'sop-delete',
+                'label' => 'Hapus SOP ini',
+            ])
         </div>
+
+        <p class="text-xs text-ink-600">Penghapusan hanya bisa dilakukan selama SOP tidak memiliki formulir.</p>
     </form>
 
-    <form action="{{ route('sops.destroy', $sop) }}" method="POST" class="mt-6 max-w-xl"
-          onsubmit="return confirm('Hapus SOP ini secara permanen?');">
-        @csrf
-        @method('DELETE')
-        <button type="submit" class="text-sm text-red-700 hover:underline">Hapus SOP ini</button>
-        <p class="mt-1 text-xs text-ink-600">Hanya bisa dilakukan selama SOP tidak memiliki formulir.</p>
-    </form>
+    @include('partials.delete-form', [
+        'id' => 'sop-delete',
+        'action' => route('sops.destroy', $sop),
+        'confirm' => 'Hapus SOP ini secara permanen?',
+    ])
 @endsection
