@@ -85,9 +85,11 @@
     }
 @endphp
 
-<header class="border-b border-ink-200 bg-white">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3 sm:px-6">
-        <a href="{{ route('sops.index') }}" class="flex items-center gap-4">
+{{-- relative, because the small-screen navigation hangs off the bottom of
+     this bar rather than pushing the page down. See the <details> below. --}}
+<header class="relative border-b border-ink-200 bg-white">
+    <div class="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6">
+        <a href="{{ route('sops.index') }}" class="flex items-center gap-3 sm:gap-4">
             {{-- alt is empty on purpose. The logo carries the company name in its
                  own wordmark and the text beside it says the same thing again;
                  announcing both would read the name twice to a screen reader,
@@ -107,7 +109,12 @@
             </span>
         </a>
 
-        <nav class="ml-auto flex items-center gap-1 text-sm">
+        {{-- The bar itself, from lg up. Below that it does not fit: an Admin
+             carries seven links plus Keluar, and the logo and owner line take
+             the left half of a phone on their own. It used to wrap onto a
+             second and third row, which pushed the page heading off the first
+             screen. --}}
+        <nav class="ml-auto hidden items-center gap-1 text-sm lg:flex">
             @foreach ($nav as $route => [$label, $key])
                 {{-- The glyph carries the colour, the label carries the words.
                      Tinting the text as well would put six different contrast
@@ -128,6 +135,73 @@
                 </button>
             </form>
         </nav>
+
+        {{-- The same links, folded away, below lg.
+
+             <details> rather than an Alpine component, which is the one place
+             in this application that reaches for markup instead. Every other
+             piece of interactivity here degrades to something the server
+             answers — the finder falls back to a plain GET, the uploader to a
+             normal form post — but a navigation bar has no server-side fallback
+             to fall back to. x-cloak plus x-show would leave the panel hidden
+             for good if the bundle failed to boot, and the whole site would be
+             unreachable from a phone. details/summary needs no script at all,
+             carries its own expanded state for a screen reader, and closes by
+             itself on the full page load every link here causes.
+
+             `group` and `group-open:` are what swap the two glyphs; `list-none`
+             takes the disclosure triangle off, with the Safari half of that in
+             app.css. --}}
+        {{-- No `relative` here, deliberately. The panel below is positioned
+             against the <header>, which is what `inset-x-0 top-full` is written
+             for: full page width, hanging off the bottom of the bar. Position
+             this element too and the panel resolves against it instead — a
+             40px-wide summary — and the menu renders as a sliver of wrapped
+             text in the corner. --}}
+        <details class="group ml-auto lg:hidden">
+            {{-- The button is the span inside, not the summary itself. A
+                 summary carrying display:flex stops being a list-item, and
+                 Safari used to stop toggling the details along with it — so
+                 the summary keeps its own display and the layout happens one
+                 level down. list-none plus the WebKit rule in app.css are what
+                 take the triangle off instead. --}}
+            <summary class="nav-toggle cursor-pointer list-none rounded-md focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">
+                <span class="sr-only">Menu navigasi</span>
+                <span class="flex h-10 w-10 items-center justify-center rounded-md text-ink-600 transition hover:bg-ink-100 hover:text-ink-900">
+                    <span class="group-open:hidden">
+                        @include('partials.icon', ['name' => 'menu', 'class' => 'h-6 w-6'])
+                    </span>
+                    <span class="hidden group-open:block">
+                        @include('partials.icon', ['name' => 'close', 'class' => 'h-6 w-6'])
+                    </span>
+                </span>
+            </summary>
+
+            {{-- Hung off the header rather than placed in the flow: opening the
+                 menu should not shove the page heading down and then pull it
+                 back up again when a link is picked. Full width, so the tap
+                 targets are rows rather than a narrow card in the corner. --}}
+            <nav class="absolute inset-x-0 top-full z-30 border-b border-ink-200 bg-white shadow-lg">
+                <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4">
+                    @foreach ($nav as $route => [$label, $key])
+                        <a href="{{ route($route) }}"
+                           class="flex items-center gap-3 rounded px-3 py-3 text-sm transition {{ request()->routeIs($route) ? $areas[$key]['chip'].' font-medium text-ink-900' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900' }}">
+                            <span class="{{ $areas[$key]['nav'] }}">
+                                @include('partials.icon', ['name' => $areas[$key]['icon'], 'class' => 'h-5 w-5'])
+                            </span>
+                            {{ $label }}
+                        </a>
+                    @endforeach
+                    <form action="{{ route('logout') }}" method="POST" class="mt-1 border-t border-ink-200 pt-1">
+                        @csrf
+                        <button type="submit" class="flex w-full items-center gap-3 rounded px-3 py-3 text-sm text-ink-600 transition hover:bg-ink-100 hover:text-ink-900">
+                            @include('partials.icon', ['name' => 'logout', 'class' => 'h-5 w-5'])
+                            Keluar
+                        </button>
+                    </form>
+                </div>
+            </nav>
+        </details>
     </div>
 </header>
 

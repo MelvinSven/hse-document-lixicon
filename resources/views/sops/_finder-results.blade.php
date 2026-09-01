@@ -44,7 +44,7 @@
         @include('partials.empty', ['message' => 'Belum ada formulir di Master List.'])
     @else
         <div x-show="count()" class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
-            <table class="sheet min-w-full text-sm">
+            <table class="sheet text-sm">
                 <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                     <tr>
                         <th class="px-3 py-2">Kode Formulir</th>

@@ -70,67 +70,69 @@
         @if ($sop->documents->isEmpty())
             <p class="mt-4 text-sm text-ink-600">Belum ada dokumen SOP yang diunggah.</p>
         @else
-            <table class="sheet mt-4 min-w-full text-sm">
-                <thead class="text-left text-xs font-semibold uppercase tracking-wide">
-                    <tr>
-                        <th class="px-3 py-2">Berkas</th>
-                        <th class="px-3 py-2">Revisi</th>
-                        <th class="px-3 py-2 text-right">Ukuran</th>
-                        <th class="px-3 py-2">Diunggah</th>
-                        <th class="px-3 py-2">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($sop->documents as $document)
-                        <tr class="transition">
-                            <td class="px-3 py-2">
-                                {{ $document->original_filename }}
-                                @if ($loop->first)
-                                    <span class="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800">Terkini</span>
-                                @endif
-                            </td>
-                            <td class="px-3 py-2 text-ink-600">{{ $document->revision }}</td>
-                            <td class="tnum px-3 py-2 text-right whitespace-nowrap text-ink-600">{{ $document->humanFileSize() }}</td>
-                            <td class="px-3 py-2 whitespace-nowrap text-xs text-ink-600">
-                                {{ $document->created_at->translatedFormat('d M Y') }}
-                                <span class="text-ink-400">· {{ $document->uploader?->name ?? 'tidak diketahui' }}</span>
-                            </td>
-                            <td class="px-3 py-2 whitespace-nowrap">
-                                <div class="flex items-center gap-1">
-                                    {{-- Unconditional: reaching this page means
-                                         SopPolicy::view held, and reading the
-                                         procedure is what everyone granted the
-                                         code is here for. Lihat opens it in the
-                                         browser's reader, Unduh saves a copy —
-                                         reading is the common case, so it comes
-                                         first. --}}
-                                    @include('partials.action-view', [
-                                        'url' => route('documents.view', $document),
-                                        'label' => 'Lihat '.$document->original_filename,
-                                        'blank' => true,
-                                    ])
-                                    @include('partials.action-download', [
-                                        'url' => route('documents.download', $document),
-                                        'label' => 'Unduh '.$document->original_filename,
-                                    ])
-                                    {{-- Whoever files the document unfiles it —
-                                         SopDocumentPolicy::delete, unlike the
-                                         blank's, does not follow the SOP. --}}
-                                    @can('delete', $document)
-                                        @include('partials.action-delete', [
-                                            'action' => route('documents.destroy', $document),
-                                            'confirm' => $loop->first && $sop->documents->count() > 1
-                                                ? 'Hapus dokumen SOP ini secara permanen? Versi sebelumnya akan menjadi yang terkini.'
-                                                : 'Hapus dokumen SOP ini secara permanen? Berkas dimusnahkan dan tidak ada catatan yang disimpan.',
-                                            'label' => 'Hapus '.$document->original_filename,
-                                        ])
-                                    @endcan
-                                </div>
-                            </td>
+            <div class="mt-4 overflow-x-auto rounded-lg border border-ink-200 bg-white">
+                <table class="sheet text-sm">
+                    <thead class="text-left text-xs font-semibold uppercase tracking-wide">
+                        <tr>
+                            <th class="px-3 py-2">Berkas</th>
+                            <th class="px-3 py-2">Revisi</th>
+                            <th class="px-3 py-2 text-right">Ukuran</th>
+                            <th class="px-3 py-2">Diunggah</th>
+                            <th class="px-3 py-2">Aksi</th>
                         </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach ($sop->documents as $document)
+                            <tr class="transition">
+                                <td class="px-3 py-2">
+                                    {{ $document->original_filename }}
+                                    @if ($loop->first)
+                                        <span class="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800">Terkini</span>
+                                    @endif
+                                </td>
+                                <td class="px-3 py-2 text-ink-600">{{ $document->revision }}</td>
+                                <td class="tnum px-3 py-2 text-right whitespace-nowrap text-ink-600">{{ $document->humanFileSize() }}</td>
+                                <td class="px-3 py-2 whitespace-nowrap text-xs text-ink-600">
+                                    {{ $document->created_at->translatedFormat('d M Y') }}
+                                    <span class="text-ink-400">· {{ $document->uploader?->name ?? 'tidak diketahui' }}</span>
+                                </td>
+                                <td class="px-3 py-2 whitespace-nowrap">
+                                    <div class="flex items-center gap-1">
+                                        {{-- Unconditional: reaching this page means
+                                             SopPolicy::view held, and reading the
+                                             procedure is what everyone granted the
+                                             code is here for. Lihat opens it in the
+                                             browser's reader, Unduh saves a copy —
+                                             reading is the common case, so it comes
+                                             first. --}}
+                                        @include('partials.action-view', [
+                                            'url' => route('documents.view', $document),
+                                            'label' => 'Lihat '.$document->original_filename,
+                                            'blank' => true,
+                                        ])
+                                        @include('partials.action-download', [
+                                            'url' => route('documents.download', $document),
+                                            'label' => 'Unduh '.$document->original_filename,
+                                        ])
+                                        {{-- Whoever files the document unfiles it —
+                                             SopDocumentPolicy::delete, unlike the
+                                             blank's, does not follow the SOP. --}}
+                                        @can('delete', $document)
+                                            @include('partials.action-delete', [
+                                                'action' => route('documents.destroy', $document),
+                                                'confirm' => $loop->first && $sop->documents->count() > 1
+                                                    ? 'Hapus dokumen SOP ini secara permanen? Versi sebelumnya akan menjadi yang terkini.'
+                                                    : 'Hapus dokumen SOP ini secara permanen? Berkas dimusnahkan dan tidak ada catatan yang disimpan.',
+                                                'label' => 'Hapus '.$document->original_filename,
+                                            ])
+                                        @endcan
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         @endif
     </div>
 
@@ -145,7 +147,7 @@
         @include('partials.empty', ['message' => 'SOP ini belum memiliki formulir.'])
     @else
         <div class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
-            <table class="sheet min-w-full text-sm">
+            <table class="sheet text-sm">
                 <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                     <tr>
                         <th class="px-3 py-2">Kode Formulir</th>

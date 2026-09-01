@@ -9,8 +9,8 @@
 @endsection
 
 @section('content')
-    <div class="overflow-hidden rounded-lg border border-ink-200 bg-white">
-        <table class="sheet min-w-full text-sm">
+    <div class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
+        <table class="sheet text-sm">
             <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                 <tr>
                     <th class="px-3 py-2">Peran</th>

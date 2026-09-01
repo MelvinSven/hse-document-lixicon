@@ -11,7 +11,7 @@
 
 @section('content')
     <div class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
-        <table class="sheet min-w-full text-sm">
+        <table class="sheet text-sm">
             <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                 {{-- No Nama column. Accounts are departmental, so a name is
                      the department's and Peran already says which (2026-08-27).

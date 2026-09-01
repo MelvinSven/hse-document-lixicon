@@ -62,8 +62,8 @@
             @php($showAksi = $canEditSops || $sops->contains(fn ($row) => $row->currentDocument !== null))
 
             <div x-data="sopTable()">
-                <div x-show="count()" class="overflow-hidden rounded-lg border border-ink-200 bg-white">
-                    <table class="sheet min-w-full text-sm">
+                <div x-show="count()" class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
+                    <table class="sheet text-sm">
                         <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                             <tr>
                                 {{-- Fixed width, and wide enough that a code never wraps:

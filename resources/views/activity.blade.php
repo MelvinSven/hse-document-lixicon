@@ -71,7 +71,7 @@
                 : 'Tidak ada aktivitas pada tanggal itu.'])
         @else
             <div class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
-                <table class="sheet min-w-full text-sm">
+                <table class="sheet text-sm">
                     <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                         <tr>
                             <th class="w-10 px-3 py-2">
