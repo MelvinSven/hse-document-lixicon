@@ -13,7 +13,11 @@
 /.zed
 /auth.json
 /node_modules
-/public/build
+# /public/build is deliberately NOT ignored — the production host has no
+# Node, so the compiled CSS and JS are committed and shipped by git pull.
+# See "Deploying" in README.md. /public/hot stays ignored: it is the dev
+# server's marker file and committing it would point production at
+# localhost:5173.
 /public/hot
 /public/storage
 /storage/*.key

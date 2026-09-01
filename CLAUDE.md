@@ -20,6 +20,7 @@ the roles brief.
 composer dev            # serve + queue + pail + vite together
 php artisan serve       # http://127.0.0.1:8000
 npm run dev             # only while changing CSS or JS
+npm run build           # REQUIRED before committing any Blade/CSS/JS change
 vendor/bin/pint         # format (Laravel preset, no pint.json)
 
 php artisan test                             # everything
@@ -30,6 +31,15 @@ php artisan migrate --seed                   # schema + SOP catalogue
 php artisan db:seed --class="Database\Seeders\UserSeeder"   # rotate passwords only
 php artisan catalogue:import inject-data.md --dry-run       # TSV SOP/form catalogue
 ```
+
+**`public/build/` is committed, and it is on you to keep it current.** The
+production host has no Node, so a deploy is a bare `git pull` with no build step.
+Tailwind emits only the classes it finds, so a Blade change that introduces a new
+utility ships new HTML against old CSS — the markup is right, the rule does not
+exist, and nothing anywhere reports it. Run `npm run build` and stage
+`public/build` in the same commit as any change to a Blade template,
+`resources/css/app.css` or `resources/js/app.js`. See "Deploying" in `README.md`
+for the 2026-09-01 incident this rule came from.
 
 MySQL is not a Windows service here — start it from the **XAMPP Control Panel**
 before `php artisan serve`. `php artisan db:show` errors under MariaDB (queries a

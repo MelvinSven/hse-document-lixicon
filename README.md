@@ -117,6 +117,78 @@ Moving to cloud storage means installing `league/flysystem-aws-s3-v3`, filling i
 the S3 credentials in `.env`, and setting `FILESYSTEM_DISK=s3`. No application
 code changes.
 
+## Deploying
+
+The production host has no Node, so **the compiled assets are committed**.
+`public/build/` is tracked in git — deliberately, and it is the one build output
+in this repository. A deploy is a `git pull`; there is no build step on the
+server and there cannot be one.
+
+The cost of that is a rule with no automation behind it:
+
+> **Run `npm run build` and commit `public/build/` in the same commit as any
+> change to a Blade template, `resources/css/app.css`, or `resources/js/app.js`.**
+
+Tailwind emits only the classes it finds in the source it scans. Ship a template
+that uses a class no previous build produced and the browser gets new HTML with
+old CSS — the markup is right, the rule behind it does not exist, and the change
+silently does nothing. That is not a visible error anywhere: no console warning,
+no failed request, no failing test. The page just renders wrong.
+
+This happened once already, on 2026-09-01, and is what put this section here.
+The merge added `lg:flex` and `lg:hidden` to the layout and the `act-*` colours
+to the action controls. Neither existed in the deployed stylesheet, so:
+
+- every action button lost its colour and rendered white, and
+- the navigation stuck in its mobile layout at every width — the desktop `<nav>`
+  is `hidden lg:flex`, and with no `.lg\:flex` rule the `hidden` simply won.
+
+Both looked like two separate bugs in the new code. Both were one stale file.
+
+### Deploy
+
+```bash
+# locally, before pushing
+npm run build
+git add public/build
+git commit
+git push
+
+# on the server
+git pull
+php artisan optimize:clear     # compiled Blade views are cached too
+```
+
+Hard-refresh once after the first pull. Asset filenames are content-hashed so the
+stylesheet busts its own cache, but the HTML page that references it may not.
+
+### Checking a deploy landed
+
+The filename in `public/build/manifest.json` is the build's fingerprint. If the
+`<link>` on the deployed page names a different file than the manifest in the
+commit you just pushed, the server is serving a stale build.
+
+```bash
+# what this commit expects
+php -r 'echo json_decode(file_get_contents("public/build/manifest.json"), true)["resources/css/app.css"]["file"], PHP_EOL;'
+
+# what production is actually serving
+curl -s https://YOUR-HOST/ | grep -o 'assets/app-[^"]*\.css'
+```
+
+### Notes
+
+- `public/hot` stays ignored. It is the dev server's marker file; committing it
+  points production at `localhost:5173` and the site loses every stylesheet.
+- `npm run dev` overwrites `public/build`. Check `git status` before committing
+  after a session with the dev server running.
+- Two branches that both rebuilt will conflict on `public/build` — the filenames
+  are content hashes, so they differ. Resolve it by taking either side and
+  running `npm run build` again; the output is generated, never merged by hand.
+- If the host ever does get Node, the better shape is to ignore `public/build`
+  again and build on the server. This arrangement exists for the constraint, not
+  because committing build output is good practice.
+
 ## A note on MariaDB
 
 Development here runs MariaDB 10.4 (bundled with XAMPP); production targets
