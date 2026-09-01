@@ -43,7 +43,7 @@ class ImportSopDocuments extends Command
 
     protected $signature = 'sop:import-documents
                             {dir : Folder of SOP procedure PDFs}
-                            {--user= : Email of the account to record as uploader}
+                            {--user= : Username of the account to record as uploader}
                             {--force : File a document even when one of the same name is already on it}
                             {--dry-run : Report what would be filed without writing anything}';
 
@@ -165,28 +165,32 @@ class ImportSopDocuments extends Command
      * — so the account is required to be one that could have filed these by
      * hand, rather than the check being skipped altogether.
      *
+     * Named by username, which is what an account here has: the email column
+     * was dropped when logins moved to usernames (migration
+     * 2026_08_24_000002_replace_user_email_with_username).
+     *
      * @return User|null|false false on a bad --user, null when none was given
      */
     private function uploader(): User|null|false
     {
-        $email = $this->option('user');
+        $username = $this->option('user');
 
-        if (! $email) {
+        if (! $username) {
             $this->warn('No --user given; documents will be filed with no uploader recorded.');
 
             return null;
         }
 
-        $user = User::where('email', $email)->first();
+        $user = User::where('username', $username)->first();
 
         if (! $user) {
-            $this->error("No account with email {$email}.");
+            $this->error("No account with username {$username}.");
 
             return false;
         }
 
         if (! $user->hasFullAccess()) {
-            $this->error("{$email} has no full access and could not file these by hand.");
+            $this->error("{$username} has no full access and could not file these by hand.");
 
             return false;
         }
