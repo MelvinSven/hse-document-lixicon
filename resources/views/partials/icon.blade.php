@@ -124,6 +124,20 @@
             <path d="M3.75 9V4.5a.75.75 0 0 1 .75-.75H9m6 0h4.5a.75.75 0 0 1 .75.75V9m0 6v4.5a.75.75 0 0 1-.75.75H15m-6 0H4.5a.75.75 0 0 1-.75-.75V15"/>
             @break
 
+        {{-- The navigation, folded away. Three rules, the bar itself reduced
+             to the lines it holds. Drawn only below the breakpoint where the
+             links no longer fit along one row. --}}
+        @case('menu')
+            <path d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5"/>
+            @break
+
+        {{-- The same bar, unfolded: what closes what 'menu' opened. Not a
+             delete — nothing is destroyed by it — which is why it is its own
+             glyph and not the one the Hapus buttons draw. --}}
+        @case('close')
+            <path d="M6 18 18 6M6 6l12 12"/>
+            @break
+
         {{-- Nothing filed here yet: an empty tray, not a warning. --}}
         @case('empty')
             <path d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H6.911a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661Z"/>

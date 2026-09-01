@@ -100,7 +100,11 @@ one definition so the two screens cannot disagree about a term.
   stands for, distinct from the blank (Word/Excel/PDF, printed and filled in) and
   from a record (that blank, filled in and scanned back). Uploaded from a panel
   above the form list on `sops/show`, downloaded from there or from the master
-  list's own column. Every upload is kept and the newest is offered, as with a
+  list's own column. Since 2026-09-01 that column is also where one is filed:
+  a row with no document yet renders `action-upload` in place of "Tidak ada"
+  for a role that may file one, so the register where the gap is seen is where
+  it is closed. Gated on the same `SopDocumentPolicy::create` — every other
+  role still reads "Tidak ada", because an Unggah that 403s is a trap. Every upload is kept and the newest is offered, as with a
   blank — but the **revision does not advance**: an SOP carries its revision in a
   column and is unique on `(sop_code, current_revision)`, so a new edition of the
   procedure is a new `sops` row and a re-upload is a correction of the file. Each
@@ -156,13 +160,29 @@ one definition so the two screens cannot disagree about a term.
   `$areas` array in `resources/views/layouts/app.blade.php`, read by both the nav
   bar and the heading badge. Hues belong to **icons and their chips only** —
   buttons, links, table headers and flash colours keep `--color-accent`.
+- **The action hues are the one stated exception** (2026-09-01). The five verbs
+  an Aksi column offers each carry their own colour — `--color-act-view`
+  (accent blue), `-download` (green), `-upload` (grey), `-edit` (amber),
+  `-delete` (red), each with a `-soft` tint for the hairline. Entity hues say
+  *what you are looking at* and live in the nav, headings and dashboard;
+  action hues say *what this will do to it* and live only on the controls in
+  `partials/action-*`. The two sets never land on the same mark. Quiet by
+  default — coloured glyph and label on white — and the button fills with its
+  own hue on hover; filled at rest, a 25-row master list would be a carnival.
+  Separation is measured within the five, not against the seven entity hues.
 - Tailwind class names in Blade/PHP must be **written out in full**, never
   composed (`"text-{$hue}-600"` is invisible to the scanner).
 - Every glyph lives in `resources/views/partials/icon.blade.php` — one file, one
   meaning per icon.
 - `partials/action-view.blade.php` is the labelled read control, beside
-  `action-download` in an Aksi column. `$blank` opens a new tab and is right for
-  a PDF read inline; a link to another page of this application leaves it off.
+  `action-download`. `$blank` opens a new tab and is right for a PDF read
+  inline; a link to another page of this application leaves it off. The master
+  list carries both readings at once (2026-09-01): **Dokumen SOP** holds the
+  procedure's Lihat + Unduh (`$blank`, it is a file), and **Aksi** holds a Lihat
+  onto `sops.show` (same tab, it is a page) beside Ubah and Hapus. One column
+  acts on the file, the other on the row. Aksi is unconditional now — its Lihat
+  is on every row — so the `$showAksi` flag is gone; only Kategori still comes
+  and goes.
 - **An edit screen's delete lives in the card, as a button** (2026-08-29). It
   was a red text link under the card, which read as a footnote rather than as
   one of the two things the screen does. A delete posts to another route with

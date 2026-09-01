@@ -85,7 +85,7 @@
             <div class="overflow-x-auto">
                 {{-- sheet-quiet: this table sits inside a titled panel, so the
                      accent band would be a second heading. See app.css. --}}
-                <table class="sheet sheet-quiet min-w-full text-sm">
+                <table class="sheet sheet-quiet text-sm">
                     <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                         <tr>
                             <th class="px-3 py-2">Judul</th>
@@ -153,7 +153,7 @@
                     {{-- sheet-quiet: this table sits inside a titled panel, so
                          the accent band would be a second heading. See
                          app.css. --}}
-                    <table class="sheet sheet-quiet min-w-full text-sm">
+                    <table class="sheet sheet-quiet text-sm">
                         <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                             <tr>
                                 <th class="px-3 py-2">Waktu</th>

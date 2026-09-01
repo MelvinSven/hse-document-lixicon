@@ -75,6 +75,69 @@
        got wrong rather than as two subjects. */
     --color-video-600: oklch(0.53 0.21 344);
 
+    /*
+     * Action hues (2026-09-01). The five verbs an Aksi column offers — Lihat,
+     * Unduh, Unggah, Ubah, Hapus — each wear their own colour, so a row of
+     * controls is told apart at a glance instead of by reading five identical
+     * grey chips.
+     *
+     * This is a stated exception to the rule above, not a hole in it. The
+     * entity hues answer "what am I looking at" and live on icons and chips in
+     * the navigation, the headings and the dashboard. These answer "what will
+     * this do to it" and live only inside a table's action controls. The two
+     * sets never meet on the same mark.
+     *
+     * Separation is measured *within this set*, because that is the comparison
+     * actually being made: the reader is choosing between the two to five
+     * buttons sitting side by side in one row, not weighing a button against a
+     * nav glyph on the other side of the screen. So the five are spread around
+     * the wheel rather than dodging the seven entity hues, which no five
+     * openings could do and still stay apart from each other.
+     *
+     * Quiet by default, loud on commitment: the glyph and the label carry the
+     * colour on a white ground with a tinted hairline, and the button only
+     * fills on hover. Filled by default, a twenty-five row master list with
+     * five controls a row would put over a hundred saturated chips on one
+     * screen — which is the carnival the entity-hue note above is guarding
+     * against.
+     *
+     * Lihat keeps the accent's own hue angle: reading is what this archive is
+     * for and what every screen defaults to, so it is the one action that
+     * should look like the application rather than like an exception to it.
+     *
+     * Unggah takes no hue at all — see its own note below.
+     *
+     * Ubah sits lighter than the rest for the same reason --color-log-600
+     * does — amber goes to mud below this and to straw above it.
+     *
+     *   (base)  the glyph, the label, and the ground it fills with on hover
+     *   -soft   the hairline it carries at rest, and the border it drops on
+     *           hover in favour of the base
+     */
+    --color-act-view: oklch(0.50 0.16 253);
+    --color-act-view-soft: oklch(0.90 0.05 253);
+
+    --color-act-download: oklch(0.52 0.15 160);
+    --color-act-download-soft: oklch(0.90 0.05 160);
+
+    /* Grey, and the only one of the five without a hue (2026-09-01). Unggah is
+       the action offered where nothing is on file yet, so it appears in a cell
+       that is otherwise empty and it appears on every such row — a violet chip
+       down a column of gaps advertised the absence louder than the master list
+       reads the presence. Grey states that the slot is open without competing
+       with the four controls that act on something real. It still darkens and
+       fills on hover, so it is plainly a button and not a disabled one. */
+    --color-act-upload: oklch(0.47 0.016 250);
+    --color-act-upload-soft: oklch(0.87 0.005 250);
+
+    --color-act-edit: oklch(0.58 0.14 62);
+    --color-act-edit-soft: oklch(0.90 0.06 62);
+
+    /* Red, and it stays red: a destructive control is the one place in this
+       interface where the colour is not a label but a warning. */
+    --color-act-delete: oklch(0.52 0.20 25);
+    --color-act-delete-soft: oklch(0.90 0.05 25);
+
     /* Table furniture. The grid line is deliberately far lighter than any
        border elsewhere: at every cell intersection a mid-grey reads as a
        heavy mesh rather than a ruled sheet. */
@@ -87,6 +150,15 @@
    open on every page load. */
 [x-cloak] {
     display: none !important;
+}
+
+/* The small-screen navigation's toggle is a <summary> drawn as a button, so the
+   disclosure triangle comes off it. list-none (on the element in the layout)
+   answers the modern engines; this is the WebKit half, which Safari before 16
+   still needs. See layouts/app.blade.php for why that menu is markup rather
+   than an Alpine component. */
+summary.nav-toggle::-webkit-details-marker {
+    display: none;
 }
 
 /* Tabular figures keep record dates and file sizes aligned down a column. */
@@ -102,6 +174,36 @@
      */
     .sheet {
         border-collapse: collapse;
+        /*
+         * width, not the min-w-full utility the tables used to carry. The
+         * intent was the same — fill the container — but min-width:100% is a
+         * utility, and utilities win over this layer whatever the specificity,
+         * so it left no way to state the floor below. Filling is a width
+         * question anyway; min-width is now free to say something else.
+         */
+        width: 100%;
+    }
+
+    /*
+     * The floor a sheet is legible at, and the reason every one of them sits
+     * in an overflow-x-auto wrapper: below this the table stops shrinking and
+     * the wrapper scrolls instead.
+     *
+     * A spreadsheet does not reflow. Squeezed into 360px a five-column row
+     * wraps every cell onto three lines and the grid stops reading as a grid —
+     * a scan of one column down the page, which is what the whole archive is
+     * read by, is gone. Scrolling sideways keeps the row a row.
+     *
+     * Only below 48rem, because past that the container is already wider than
+     * the floor (720px of content inside the page's own padding at exactly
+     * 48rem) and the rule would never fire. Stating it unconditionally would
+     * put a scrollbar under the dashboard's panels on a desktop, where they
+     * sit two to a row and are narrower than the page.
+     */
+    @media (width < 48rem) {
+        .sheet {
+            min-width: 44rem;
+        }
     }
 
     .sheet th,

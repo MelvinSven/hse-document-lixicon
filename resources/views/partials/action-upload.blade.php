@@ -21,9 +21,15 @@
     @csrf
     <label title="{{ $label }}" aria-label="{{ $label }}"
            class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded border px-2 text-xs font-medium transition"
+           {{-- The button is grey; the drag-over state is not. Grey says the
+                slot is open, which is what this control means at rest, but a
+                grey "drop here" highlight reads as disabled at the one moment
+                the target has to answer. That state is the accent, the same
+                answer the whole-card drop targets on sops/show, forms/show and
+                records/index give. --}}
            :class="over
                 ? 'border-accent bg-accent text-white'
-                : 'border-ink-200 bg-white text-ink-600 hover:border-accent hover:bg-accent hover:text-white'">
+                : 'border-act-upload-soft bg-white text-act-upload hover:border-act-upload hover:bg-act-upload hover:text-white'">
         <input type="file" name="{{ $name }}" class="sr-only" required
                accept="{{ $accept }}"
                onchange="this.form.submit()">

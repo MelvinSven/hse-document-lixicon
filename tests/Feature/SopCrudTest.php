@@ -327,4 +327,24 @@ class SopCrudTest extends TestCase
         // SPEC.md §8: hard delete, nothing retained. Deliberate, not an oversight.
         $this->assertSame(0, ActivityLog::count());
     }
+
+    /**
+     * Aksi's Lihat opens the SOP's own page (2026-09-01). Every row on the
+     * list offers it — the page behind it is one Sop::visibleTo has already
+     * cleared — so it is not gated on editing the row the way Ubah and Hapus
+     * are, and it is not the procedure PDF, whose Lihat sits in the Dokumen
+     * SOP column beside its Unduh.
+     */
+    public function test_the_master_list_offers_a_view_action_for_the_sop_itself(): void
+    {
+        $sop = Sop::factory()->create(['sop_code' => 'SOP-ENG-01', 'current_revision' => 'Rev.3']);
+
+        foreach ([$this->admin(), $this->member(['SOP-ENG-01'], 'engineering')] as $user) {
+            $this->actingAs($user)
+                ->get(route('sops.index'))
+                ->assertOk()
+                ->assertSee('Lihat '.$sop->codeWithRevision())
+                ->assertSee(route('sops.show', $sop), false);
+        }
+    }
 }

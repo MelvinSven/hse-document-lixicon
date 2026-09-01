@@ -53,17 +53,17 @@
                  $canEditSops — that reaches every full-access role, and Kategori is
                  the Admin's view of the grant matrix. --}}
             @php($showKategori = ! is_null($categories))
-            {{-- Third flag, and the one that is not a permission: the Aksi column
-                 used to appear only for a role that may edit a row. It now also
-                 carries Lihat for the SOP document, which every granted department
-                 may read — so a department with documents on the list gets the
-                 column, and a department with none still does not get an empty
-                 one. Header and cells read this together. --}}
-            @php($showAksi = $canEditSops || $sops->contains(fn ($row) => $row->currentDocument !== null))
+            {{-- Third flag, the same shape as $canEditSops and read once for the
+                 same reason: SopDocumentPolicy::create is a flat false and the
+                 Gate::before bypass a flat true, so nobody files a document
+                 against one SOP and not another. The first row is passed only to
+                 satisfy the policy's signature — the row itself is not
+                 consulted. --}}
+            @php($canFileDocuments = auth()->user()->can('create', [App\Models\SopDocument::class, $sops->first()]))
 
             <div x-data="sopTable()">
-                <div x-show="count()" class="overflow-hidden rounded-lg border border-ink-200 bg-white">
-                    <table class="sheet min-w-full text-sm">
+                <div x-show="count()" class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
+                    <table class="sheet text-sm">
                         <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                             <tr>
                                 {{-- Fixed width, and wide enough that a code never wraps:
@@ -78,9 +78,13 @@
                                 @endif
                                 <th class="px-3 py-2 text-right">Formulir</th>
                                 <th class="px-3 py-2">Dokumen SOP</th>
-                                @if ($showAksi)
-                                    <th class="px-3 py-2">Aksi</th>
-                                @endif
+                                {{-- Unconditional since 2026-09-01. It used to appear
+                                     only for a role that could edit a row, then also
+                                     for one with a document to open; it now always
+                                     carries Lihat for the SOP itself, which every row
+                                     on this list has, so there is no shape of it that
+                                     is empty. --}}
+                                <th class="px-3 py-2">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -126,56 +130,94 @@
                                     @endif
                                     <td class="tnum px-3 py-2 text-right text-ink-600">{{ $sop->forms_count }}</td>
                                     {{-- The procedure itself, one click from the register
-                                         that names it. No @can around it: every row here
-                                         has been through Sop::visibleTo, and
+                                         that names it. No @can around the download: every
+                                         row here has been through Sop::visibleTo, and
                                          SopDocumentPolicy::view asks the same question of
-                                         the route behind the link. Filing one is
-                                         Admin/HRD and lives on the SOP's own page — a
-                                         file dialog does not belong on 25 rows. --}}
+                                         the route behind the link.
+
+                                         Where the row has no document yet the cell is the
+                                         upload rather than the words "Tidak ada"
+                                         (2026-09-01, reversing the note that a file dialog
+                                         does not belong on 25 rows). The register is where
+                                         the gap is seen, so it is where it should be
+                                         closed: this is the same one-click control the
+                                         SOP's own page carries — its own drop target
+                                         included, so a PDF can be dragged straight onto the
+                                         row — and documents.store returns back(), landing
+                                         on this page with the row now offering Unduh.
+
+                                         Gated on $canFileDocuments, not rendered blindly:
+                                         SopDocumentPolicy::create refuses every other role,
+                                         and an Unggah that 403s is a trap. Those roles
+                                         still read "Tidak ada". --}}
                                     <td class="px-3 py-2 whitespace-nowrap">
                                         @if ($sop->currentDocument)
-                                            @include('partials.action-download', [
-                                                'url' => route('documents.download', $sop->currentDocument),
-                                                'label' => 'Unduh dokumen SOP '.$sop->codeWithRevision().' ('.$sop->currentDocument->original_filename.')',
+                                            {{-- Lihat and Unduh together, the two
+                                                 controls that act on the file, in the
+                                                 column that names it (2026-09-01).
+                                                 Lihat used to sit in Aksi, one column
+                                                 further right and beside Ubah and
+                                                 Hapus, which act on the row. Reading
+                                                 comes first: a procedure is read far
+                                                 more often than it is saved. --}}
+                                            <div class="flex items-center gap-1">
+                                                @include('partials.action-view', [
+                                                    'url' => route('documents.view', $sop->currentDocument),
+                                                    'label' => 'Lihat dokumen SOP '.$sop->codeWithRevision().' ('.$sop->currentDocument->original_filename.')',
+                                                    'blank' => true,
+                                                ])
+                                                @include('partials.action-download', [
+                                                    'url' => route('documents.download', $sop->currentDocument),
+                                                    'label' => 'Unduh dokumen SOP '.$sop->codeWithRevision().' ('.$sop->currentDocument->original_filename.')',
+                                                ])
+                                            </div>
+                                        @elseif ($canFileDocuments)
+                                            @include('partials.action-upload', [
+                                                'action' => route('documents.store', $sop),
+                                                'label' => 'Unggah dokumen SOP untuk '.$sop->codeWithRevision().' (PDF)',
+                                                'name' => 'document',
+                                                'accept' => '.pdf,application/pdf',
+                                                'component' => 'documentDrop',
                                             ])
                                         @else
                                             <span class="text-xs text-ink-400">Tidak ada</span>
                                         @endif
                                     </td>
-                                    @if ($showAksi)
-                                        <td class="px-3 py-2 whitespace-nowrap">
-                                            <div class="flex items-center gap-1">
-                                                {{-- Only where there is something to
-                                                     open. No @can: the row has been
-                                                     through Sop::visibleTo, and
-                                                     documents.view asks
-                                                     SopDocumentPolicy::view the same
-                                                     question the download beside it
-                                                     does. Reading the procedure is what
-                                                     a granted department comes here
-                                                     for, so this is not gated on
-                                                     editing the row. --}}
-                                                @if ($sop->currentDocument)
-                                                    @include('partials.action-view', [
-                                                        'url' => route('documents.view', $sop->currentDocument),
-                                                        'label' => 'Lihat dokumen SOP '.$sop->codeWithRevision().' ('.$sop->currentDocument->original_filename.')',
-                                                        'blank' => true,
-                                                    ])
-                                                @endif
-                                                @if ($canEditSops)
-                                                    @include('partials.action-edit', [
-                                                        'url' => route('sops.edit', $sop),
-                                                        'label' => 'Ubah '.$sop->codeWithRevision(),
-                                                    ])
-                                                    @include('partials.action-delete', [
-                                                        'action' => route('sops.destroy', $sop),
-                                                        'confirm' => 'Hapus SOP ini secara permanen?',
-                                                        'label' => 'Hapus '.$sop->codeWithRevision(),
-                                                    ])
-                                                @endif
-                                            </div>
-                                        </td>
-                                    @endif
+                                    <td class="px-3 py-2 whitespace-nowrap">
+                                        <div class="flex items-center gap-1">
+                                            {{-- Lihat means the SOP's own page here,
+                                                 not the procedure PDF (2026-09-01).
+                                                 The document's Lihat moved one column
+                                                 left, beside its Unduh; this column is
+                                                 left acting on the row.
+
+                                                 Unconditional, and same-tab: every row
+                                                 here has been through Sop::visibleTo,
+                                                 so the page behind it is one the
+                                                 reader may open, and it is a page of
+                                                 this application rather than a file.
+                                                 The code and the name already link
+                                                 there — this is the named control an
+                                                 Aksi column is read for, the same way
+                                                 the form table on sops/show carries
+                                                 Lihat beside Ubah and Hapus. --}}
+                                            @include('partials.action-view', [
+                                                'url' => route('sops.show', $sop),
+                                                'label' => 'Lihat '.$sop->codeWithRevision(),
+                                            ])
+                                            @if ($canEditSops)
+                                                @include('partials.action-edit', [
+                                                    'url' => route('sops.edit', $sop),
+                                                    'label' => 'Ubah '.$sop->codeWithRevision(),
+                                                ])
+                                                @include('partials.action-delete', [
+                                                    'action' => route('sops.destroy', $sop),
+                                                    'confirm' => 'Hapus SOP ini secara permanen?',
+                                                    'label' => 'Hapus '.$sop->codeWithRevision(),
+                                                ])
+                                            @endif
+                                        </div>
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>

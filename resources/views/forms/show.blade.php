@@ -71,52 +71,54 @@
     @if ($form->templates->isEmpty())
         <p class="mt-4 text-sm text-ink-600">Belum ada formulir template yang diunggah.</p>
     @else
-        <table class="sheet mt-4 min-w-full text-sm">
-            <thead class="text-left text-xs font-semibold uppercase tracking-wide">
-                <tr>
-                    <th class="px-3 py-2">Berkas</th>
-                    <th class="px-3 py-2">Jenis</th>
-                    <th class="px-3 py-2">Revisi</th>
-                    <th class="px-3 py-2 text-right">Ukuran</th>
-                    <th class="px-3 py-2">Diunggah</th>
-                    <th class="px-3 py-2">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($form->templates as $template)
-                    <tr class="transition">
-                        <td class="px-3 py-2">
-                            {{ $template->original_filename }}
-                            @if ($loop->first)
-                                <span class="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800">Terkini</span>
-                            @endif
-                        </td>
-                        <td class="px-3 py-2 text-ink-600">{{ $template->kind() }}</td>
-                        <td class="px-3 py-2 text-ink-600">{{ $template->revision }}</td>
-                        <td class="tnum px-3 py-2 text-right whitespace-nowrap text-ink-600">{{ $template->humanFileSize() }}</td>
-                        <td class="px-3 py-2 whitespace-nowrap text-xs text-ink-600">
-                            {{ $template->created_at->translatedFormat('d M Y') }}
-                            <span class="text-ink-400">· {{ $template->uploader?->name ?? 'tidak diketahui' }}</span>
-                        </td>
-                        <td class="px-3 py-2 whitespace-nowrap">
-                            <div class="flex items-center gap-1">
-                                @include('partials.action-download', [
-                                    'url' => route('templates.download', $template),
-                                    'label' => 'Unduh '.$template->original_filename,
-                                ])
-                                @include('partials.action-delete', [
-                                    'action' => route('templates.destroy', $template),
-                                    'confirm' => $loop->first && $form->templates->count() > 1
-                                        ? 'Hapus formulir template ini secara permanen? Versi sebelumnya akan menjadi yang terkini.'
-                                        : 'Hapus formulir template ini secara permanen? Berkas dimusnahkan dan tidak ada catatan yang disimpan.',
-                                    'label' => 'Hapus '.$template->original_filename,
-                                ])
-                            </div>
-                        </td>
+        <div class="mt-4 overflow-x-auto rounded-lg border border-ink-200 bg-white">
+            <table class="sheet text-sm">
+                <thead class="text-left text-xs font-semibold uppercase tracking-wide">
+                    <tr>
+                        <th class="px-3 py-2">Berkas</th>
+                        <th class="px-3 py-2">Jenis</th>
+                        <th class="px-3 py-2">Revisi</th>
+                        <th class="px-3 py-2 text-right">Ukuran</th>
+                        <th class="px-3 py-2">Diunggah</th>
+                        <th class="px-3 py-2">Aksi</th>
                     </tr>
-                @endforeach
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach ($form->templates as $template)
+                        <tr class="transition">
+                            <td class="px-3 py-2">
+                                {{ $template->original_filename }}
+                                @if ($loop->first)
+                                    <span class="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800">Terkini</span>
+                                @endif
+                            </td>
+                            <td class="px-3 py-2 text-ink-600">{{ $template->kind() }}</td>
+                            <td class="px-3 py-2 text-ink-600">{{ $template->revision }}</td>
+                            <td class="tnum px-3 py-2 text-right whitespace-nowrap text-ink-600">{{ $template->humanFileSize() }}</td>
+                            <td class="px-3 py-2 whitespace-nowrap text-xs text-ink-600">
+                                {{ $template->created_at->translatedFormat('d M Y') }}
+                                <span class="text-ink-400">· {{ $template->uploader?->name ?? 'tidak diketahui' }}</span>
+                            </td>
+                            <td class="px-3 py-2 whitespace-nowrap">
+                                <div class="flex items-center gap-1">
+                                    @include('partials.action-download', [
+                                        'url' => route('templates.download', $template),
+                                        'label' => 'Unduh '.$template->original_filename,
+                                    ])
+                                    @include('partials.action-delete', [
+                                        'action' => route('templates.destroy', $template),
+                                        'confirm' => $loop->first && $form->templates->count() > 1
+                                            ? 'Hapus formulir template ini secara permanen? Versi sebelumnya akan menjadi yang terkini.'
+                                            : 'Hapus formulir template ini secara permanen? Berkas dimusnahkan dan tidak ada catatan yang disimpan.',
+                                        'label' => 'Hapus '.$template->original_filename,
+                                    ])
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
     @endif
 </div>
 
@@ -168,7 +170,7 @@
     @include('partials.empty', ['message' => request('q') ? 'Tidak ada arsip dokumen yang cocok dengan pencarian itu.' : 'Belum ada arsip dokumen yang diarsipkan untuk formulir ini.'])
 @else
     <div class="overflow-x-auto rounded-lg border border-ink-200 bg-white">
-        <table class="sheet min-w-full text-sm">
+        <table class="sheet text-sm">
             <thead class="text-left text-xs font-semibold uppercase tracking-wide">
                 <tr>
                     <th class="px-3 py-2">Tanggal Arsip Dokumen</th>

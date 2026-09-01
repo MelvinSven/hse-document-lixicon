@@ -371,16 +371,22 @@ class RoleAccessTest extends TestCase
         $edit = 'Ubah '.$this->finance->codeWithRevision();
         $delete = 'Hapus '.$this->finance->codeWithRevision();
 
+        // The column itself stays for everyone since 2026-09-01 — it carries
+        // Lihat for the SOP's own page, which every row on this list offers.
+        // What a department does not get is the two controls that change the
+        // row.
+        $view = 'Lihat '.$this->finance->codeWithRevision();
+
         $this->actingAs($this->financeUser)->get(route('sops.index'))->assertOk()
             ->assertSee(route('sops.create'), false)
+            ->assertSee($view)
             ->assertDontSee($edit)
             ->assertDontSee($delete)
-            // The whole column goes, header included — an empty Actions column
-            // is a promise of something the department cannot do.
-            ->assertDontSee('<th class="px-3 py-2">Aksi</th>', false);
+            ->assertSee('<th class="px-3 py-2">Aksi</th>', false);
 
         $this->actingAs($this->admin)->get(route('sops.index'))->assertOk()
             ->assertSee(route('sops.create'), false)
+            ->assertSee($view)
             ->assertSee($edit)
             ->assertSee($delete)
             ->assertSee('<th class="px-3 py-2">Aksi</th>', false);
@@ -397,23 +403,23 @@ class RoleAccessTest extends TestCase
     {
         $this->formUnder($this->finance, 'F-ABMS-01.01');
 
-        // Five for a department, seven for the Admin: Aksi and Kategori are
-        // each an extra column, and only the Admin gets both. Dokumen SOP is
-        // in both counts — the download is offered to every role that can see
-        // the row (2026-08-27).
-        foreach ([[$this->financeUser, 5], [$this->admin, 7]] as [$user, $expected]) {
+        // Six for a department, seven for the Admin. Kategori is the only
+        // column that comes and goes now — it is the Admin's view of the grant
+        // matrix. Dokumen SOP and Aksi are in both counts: the first offers
+        // the download to every role that can see the row (2026-08-27), and
+        // the second offers Lihat for the row itself (2026-09-01).
+        foreach ([[$this->financeUser, 6], [$this->admin, 7]] as [$user, $expected]) {
             $this->assertSopTableColumns($user, $expected);
         }
     }
 
     /**
-     * Aksi stopped being an editors-only column on 2026-08-28: it now also
-     * carries Lihat for the SOP document, which every granted department may
-     * read. So a department that has a document on the list gains the column
-     * it did not have above — six, not five — while the Admin's seven is
-     * unchanged, Aksi having always been there.
+     * Aksi was an editors-only column until 2026-08-28, then a column a
+     * department gained by having a document to open, and since 2026-09-01 it
+     * is simply always there — Lihat for the SOP's own page is on every row.
+     * So a document changes nothing about the shape of the table.
      */
-    public function test_a_document_gives_a_department_the_aksi_column(): void
+    public function test_a_document_does_not_change_the_column_count(): void
     {
         $this->formUnder($this->finance, 'F-ABMS-01.01');
 

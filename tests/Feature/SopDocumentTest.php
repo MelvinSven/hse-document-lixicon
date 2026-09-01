@@ -195,7 +195,12 @@ class SopDocumentTest extends TestCase
             ->assertNotFound();
     }
 
-    /** The master list offers the view beside the download it already had. */
+    /**
+     * The view sits beside the download in the Dokumen SOP column since
+     * 2026-09-01. It was one column further right, in Aksi, where it stood
+     * among the controls that act on the row rather than on the file; Aksi's
+     * own Lihat now opens the SOP's page.
+     */
     public function test_the_master_list_offers_a_view_action_for_the_document(): void
     {
         $this->fileDocument($this->pdf());
@@ -304,6 +309,45 @@ class SopDocumentTest extends TestCase
             ->get(route('sops.index'))
             ->assertOk()
             ->assertSee('Tidak ada');
+    }
+
+    /**
+     * The gap is seen on the register, so it is closed there (2026-09-01). The
+     * cell that used to read "Tidak ada" for a role that may file one is now
+     * the same one-click upload the SOP's own page carries.
+     */
+    public function test_the_master_list_offers_the_upload_when_there_is_no_document(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('sops.index'))
+            ->assertOk()
+            ->assertSee(route('documents.store', $this->sop))
+            // The cell's own markup, not the bare phrase: the finder's two
+            // empty-state messages start with "Tidak ada" and are in the DOM
+            // on every render.
+            ->assertDontSee('text-ink-400">Tidak ada</span>', false);
+    }
+
+    public function test_the_master_lists_upload_is_gone_once_a_document_is_filed(): void
+    {
+        $this->fileDocument($this->pdf('prosedur-teknik.pdf'));
+        $document = $this->sop->documents()->firstOrFail();
+
+        $this->actingAs($this->admin())
+            ->get(route('sops.index'))
+            ->assertOk()
+            ->assertSee(route('documents.download', $document))
+            ->assertDontSee(route('documents.store', $this->sop));
+    }
+
+    /** An Unggah that SopDocumentPolicy::create would refuse is a trap. */
+    public function test_the_master_list_offers_no_upload_to_a_granted_department(): void
+    {
+        $this->actingAs($this->member(['SOP-ENG-01'], 'engineering'))
+            ->get(route('sops.index'))
+            ->assertOk()
+            ->assertSee('Tidak ada')
+            ->assertDontSee(route('documents.store', $this->sop));
     }
 
     public function test_the_sop_page_offers_the_upload_to_full_access_only(): void

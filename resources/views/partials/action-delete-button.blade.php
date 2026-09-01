@@ -17,4 +17,4 @@
 
      Expects: $form (the detached form's id), $label. --}}
 <button type="submit" form="{{ $form }}"
-        class="ml-auto rounded-md border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 transition hover:border-red-700 hover:bg-red-700 hover:text-white">{{ $label }}</button>
+        class="ml-auto rounded-md border border-act-delete-soft bg-white px-4 py-2 text-sm font-medium text-act-delete transition hover:border-act-delete hover:bg-act-delete hover:text-white">{{ $label }}</button>
