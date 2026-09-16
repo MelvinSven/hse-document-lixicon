@@ -89,6 +89,22 @@ class FormTemplate extends Model
         };
     }
 
+    /**
+     * Whether the browser can render this blank in place, which is PDF and
+     * nothing else. Word and Excel land in the downloads folder however they
+     * are served, so `templates.view` refuses them and the Lihat control is
+     * only drawn for a blank this returns true for — a Lihat that downloads is
+     * a mislabelled Unduh.
+     *
+     * Reads kind() rather than the mime type directly so one definition decides
+     * what a blank is, and the column that names the format and the control
+     * that opens it cannot disagree.
+     */
+    public function isPdf(): bool
+    {
+        return $this->kind() === 'PDF';
+    }
+
     public function humanFileSize(): string
     {
         $bytes = $this->file_size;

@@ -170,6 +170,16 @@
                             <td class="px-3 py-2">
                                 <div class="flex items-center gap-1">
                                     @if ($form->currentTemplate)
+                                        {{-- Lihat only for a PDF blank, as on
+                                             the form's own page: Word and Excel
+                                             download however they are served. --}}
+                                        @if ($form->currentTemplate->isPdf())
+                                            @include('partials.action-view', [
+                                                'url' => route('templates.view', $form->currentTemplate),
+                                                'label' => 'Lihat formulir template '.$form->codeWithRevision().' ('.$form->currentTemplate->original_filename.')',
+                                                'blank' => true,
+                                            ])
+                                        @endif
                                         @include('partials.action-download', [
                                             'url' => route('templates.download', $form->currentTemplate),
                                             'label' => 'Unduh formulir template '.$form->codeWithRevision().' ('.$form->currentTemplate->original_filename.')',

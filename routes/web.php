@@ -48,6 +48,7 @@ Route::middleware('auth')->group(function () {
 
     // Blank templates: the printable Word or Excel document behind a form.
     Route::post('/forms/{form}/templates', [FormTemplateController::class, 'store'])->name('templates.store');
+    Route::get('/templates/{template}/view', [FormTemplateController::class, 'view'])->name('templates.view');
     Route::get('/templates/{template}/download', [FormTemplateController::class, 'download'])->name('templates.download');
     Route::delete('/templates/{template}', [FormTemplateController::class, 'destroy'])->name('templates.destroy');
 

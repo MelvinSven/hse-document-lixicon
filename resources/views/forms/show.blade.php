@@ -101,6 +101,18 @@
                             </td>
                             <td class="px-3 py-2 whitespace-nowrap">
                                 <div class="flex items-center gap-1">
+                                    {{-- Lihat only for a PDF blank. Word and
+                                         Excel are what the Unduh beside it is
+                                         for: no browser renders them, so the
+                                         control would be a second download
+                                         wearing the reading label. --}}
+                                    @if ($template->isPdf())
+                                        @include('partials.action-view', [
+                                            'url' => route('templates.view', $template),
+                                            'label' => 'Lihat '.$template->original_filename,
+                                            'blank' => true,
+                                        ])
+                                    @endif
                                     @include('partials.action-download', [
                                         'url' => route('templates.download', $template),
                                         'label' => 'Unduh '.$template->original_filename,

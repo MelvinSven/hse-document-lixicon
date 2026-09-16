@@ -84,6 +84,15 @@
                             <td class="px-3 py-2 whitespace-nowrap">
                                 @if ($form->currentTemplate)
                                     <div class="flex items-center gap-2">
+                                        {{-- Lihat only for a PDF blank, as on
+                                             the two pages this column mirrors. --}}
+                                        @if ($form->currentTemplate->isPdf())
+                                            @include('partials.action-view', [
+                                                'url' => route('templates.view', $form->currentTemplate),
+                                                'label' => 'Lihat formulir template '.$form->codeWithRevision().' ('.$form->currentTemplate->original_filename.')',
+                                                'blank' => true,
+                                            ])
+                                        @endif
                                         @include('partials.action-download', [
                                             'url' => route('templates.download', $form->currentTemplate),
                                             'label' => 'Unduh formulir template '.$form->codeWithRevision().' ('.$form->currentTemplate->original_filename.')',

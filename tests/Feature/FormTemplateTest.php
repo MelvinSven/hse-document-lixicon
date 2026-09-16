@@ -266,6 +266,100 @@ class FormTemplateTest extends TestCase
         $this->assertStringContainsString('attendance.docx', $response->headers->get('Content-Disposition'));
     }
 
+    /**
+     * The reading half, added beside Unduh: a PDF blank opens in the browser
+     * rather than landing in the downloads folder.
+     */
+    public function test_a_pdf_blank_is_served_inline(): void
+    {
+        $this->uploadBlank(UploadedFile::fake()->create('scan.pdf', 60, 'application/pdf'));
+        $template = $this->form->templates()->firstOrFail();
+
+        $response = $this->actingAs($this->admin())->get(route('templates.view', $template));
+
+        $response->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('inline', $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('scan.pdf', $response->headers->get('Content-Disposition'));
+    }
+
+    /** A granted department reads the blank it prints from, as it downloads it. */
+    public function test_a_department_role_may_view_a_pdf_blank(): void
+    {
+        $this->uploadBlank(UploadedFile::fake()->create('scan.pdf', 60, 'application/pdf'));
+        $template = $this->form->templates()->firstOrFail();
+
+        $this->actingAs($this->member([$this->form->sop->sop_code], 'hse'))
+            ->get(route('templates.view', $template))
+            ->assertOk();
+    }
+
+    /** An ungranted role is refused the read, exactly as it is the download. */
+    public function test_an_ungranted_role_may_not_view_a_blank(): void
+    {
+        $this->uploadBlank(UploadedFile::fake()->create('scan.pdf', 60, 'application/pdf'));
+        $template = $this->form->templates()->firstOrFail();
+
+        $this->actingAs($this->member(['SOP-QC-01'], 'qc'))
+            ->get(route('templates.view', $template))
+            ->assertForbidden();
+    }
+
+    /**
+     * Word and Excel are a 404 on the read route, not a silent download. No
+     * browser renders them, so the Lihat control is never drawn for one and a
+     * URL typed past it is answering a question the screen did not ask.
+     */
+    #[DataProvider('unviewableBlanks')]
+    public function test_a_blank_the_browser_cannot_render_is_not_viewable(string $filename): void
+    {
+        $this->uploadBlank(UploadedFile::fake()->create($filename, 60));
+        $template = $this->form->templates()->firstOrFail();
+
+        $this->actingAs($this->admin())->get(route('templates.view', $template))->assertNotFound();
+    }
+
+    public static function unviewableBlanks(): array
+    {
+        return [
+            'word' => ['attendance.docx'],
+            'excel' => ['matrix.xlsx'],
+        ];
+    }
+
+    /** And the control follows the format, on all three screens that list a blank. */
+    public function test_the_view_button_is_drawn_only_for_a_pdf_blank(): void
+    {
+        $this->uploadBlank(UploadedFile::fake()->create('attendance.docx', 60));
+        $word = $this->form->templates()->firstOrFail();
+
+        $this->actingAs($this->admin())->get(route('forms.show', $this->form))
+            ->assertOk()->assertDontSee(route('templates.view', $word), false);
+        $this->actingAs($this->admin())->get(route('sops.show', $this->form->sop))
+            ->assertOk()->assertDontSee(route('templates.view', $word), false);
+
+        $this->uploadBlank(UploadedFile::fake()->create('scan.pdf', 60, 'application/pdf'));
+        $pdf = $this->form->fresh()->currentTemplate;
+
+        $this->actingAs($this->admin())->get(route('forms.show', $this->form))
+            ->assertOk()->assertSee(route('templates.view', $pdf), false);
+        $this->actingAs($this->admin())->get(route('sops.show', $this->form->sop))
+            ->assertOk()->assertSee(route('templates.view', $pdf), false);
+        $this->actingAs($this->admin())->get(route('sops.index'))
+            ->assertOk()->assertSee(route('templates.view', $pdf), false);
+    }
+
+    public function test_a_pdf_blank_whose_file_is_gone_is_a_404(): void
+    {
+        $template = FormTemplate::factory()->create([
+            'form_id' => $this->form->id,
+            'original_filename' => 'gone.pdf',
+            'mime_type' => 'application/pdf',
+        ]);
+
+        $this->actingAs($this->admin())->get(route('templates.view', $template))->assertNotFound();
+    }
+
     public function test_a_blank_whose_file_is_gone_is_a_404(): void
     {
         $template = FormTemplate::factory()->create(['form_id' => $this->form->id]);

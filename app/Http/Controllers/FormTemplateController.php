@@ -64,6 +64,37 @@ class FormTemplateController extends Controller
     }
 
     /**
+     * Inline read, as documents.view is for a procedure: the blank opens in the
+     * browser's own reader instead of landing in the downloads folder. Filling
+     * one in still means downloading it, so Unduh stays the primary control —
+     * this is for checking which blank a form holds before printing it.
+     *
+     * PDF only, and the 404 on anything else is the point rather than an
+     * oversight. A blank may also be Word or Excel, which no browser renders:
+     * served inline they download anyway, so the Lihat control is drawn only
+     * for a PDF (FormTemplate::isPdf) and this refuses a URL typed past it.
+     *
+     * Same authorize() and same private disk as download() below. The
+     * Content-Type is fixed rather than read from the stored mime_type, as in
+     * SopDocumentController::view: echoing a client-supplied type back as a
+     * header is how an upload starts deciding how it is rendered.
+     */
+    public function view(FormTemplate $template): StreamedResponse
+    {
+        $this->authorize('view', $template);
+
+        abort_unless($template->isPdf(), 404);
+        abort_unless(Storage::disk('local')->exists($template->file_path), 404);
+
+        return Storage::disk('local')->response(
+            $template->file_path,
+            $template->original_filename,
+            ['Content-Type' => 'application/pdf'],
+            'inline'
+        );
+    }
+
+    /**
      * Templates are blanks, not employee data, but they live on the private
      * disk with everything else, and are read through a route that checks the
      * caller's role against the owning SOP — a direct URL is not a way in.
