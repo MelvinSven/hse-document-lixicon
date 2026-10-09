@@ -75,6 +75,9 @@
        got wrong rather than as two subjects. */
     --color-video-600: oklch(0.53 0.21 344);
 
+    /* Photo documentation owns orange; used only on its icon and chips. */
+    --color-photo-600: oklch(0.57 0.16 45);
+
     /*
      * Action hues (2026-09-01). The five verbs an Aksi column offers — Lihat,
      * Unduh, Unggah, Ubah, Hapus — each wear their own colour, so a row of
@@ -150,6 +153,10 @@
    open on every page load. */
 [x-cloak] {
     display: none !important;
+}
+
+.photo-dialog::backdrop {
+    background: rgb(0 0 0 / 0.8);
 }
 
 /* The small-screen navigation's toggle is a <summary> drawn as a button, so the

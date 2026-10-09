@@ -39,6 +39,7 @@
         'people' => ['icon' => 'users', 'nav' => 'text-people-600', 'chip' => 'bg-people-600/10', 'badge' => 'bg-people-600'],
         'grant' => ['icon' => 'key', 'nav' => 'text-grant-600', 'chip' => 'bg-grant-600/10', 'badge' => 'bg-grant-600'],
         'video' => ['icon' => 'video', 'nav' => 'text-video-600', 'chip' => 'bg-video-600/10', 'badge' => 'bg-video-600'],
+        'photo' => ['icon' => 'photo', 'nav' => 'text-photo-600', 'chip' => 'bg-photo-600/10', 'badge' => 'bg-photo-600'],
     ];
 
     /* Activity, Users and Roles are admin-only. The routes enforce it; this only
@@ -48,6 +49,7 @@
         'sops.index' => ['Master List', 'sop'],
         'records.index' => ['Unggahan', 'record'],
         'videos.index' => ['Video', 'video'],
+        'photo-albums.index' => ['Dokumentasi Foto', 'photo'],
     ];
 
     if (auth()->user()?->isAdmin()) {
@@ -76,6 +78,8 @@
         'templates.*' => 'form',
         'records.*' => 'record',
         'videos.*' => 'video',
+        'photo-albums.*' => 'photo',
+        'photos.*' => 'photo',
         'search' => 'record',
     ] as $pattern => $candidate) {
         if (request()->routeIs($pattern)) {

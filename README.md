@@ -97,14 +97,19 @@ on disk. Uploads are faked with `Storage::fake('local')`.
 | `ActivityLogTest` | What is logged, what is deliberately not, ordering, pagination, the date filter, admin-only pruning one row at a time or in bulk |
 | `DashboardTest` | Scoped totals and recent uploads, the five-row panels and their blank-template column, the admin-only activity panel, the help card's move |
 | `VideoGalleryTest` | The gallery is open to every account, filing, editing and removing a video is Admin's alone, the YouTube link parse and reparse on edit, the required fields, the no-future date, the title search and project filter, and that no card links out to YouTube |
+| `PhotoDocumentationTest` | Company-wide photo albums; Admin/HRD writes, optional projects, image validation, private originals/thumbnails, retry without duplicates, filters, pagination and deletion of files |
 
 Every named route but Laravel's two internal `storage.local` ones is exercised.
+
+Photo uploader and viewer behavior is checked with `node --test tests/js/photos.test.mjs`.
 
 ## Where uploaded files live
 
 Scans are written to the Laravel `local` disk, rooted at `storage/app/private`,
 under `records/{form}/`. Blank templates sit beside them under `templates/{form}/`
 and SOP documents under `sop-documents/{sop}/`.
+Photo originals and previews live under `photos/{album}/` on the same private disk.
+All signed-in accounts can view and download photos; Admin and HRD manage albums.
 
 None of it is web-accessible, and `php artisan storage:link` must never be run
 against this directory — employee evaluations would become readable by anyone
@@ -112,6 +117,12 @@ holding the URL. Every read passes through an authenticated route
 (`/records/{record}/view` and `/download`, `/templates/{template}/download`,
 `/documents/{document}/download`), each of which checks the caller's role against
 the owning SOP.
+
+For photo documentation, JPEG/PNG/WebP originals are preserved at up to 10 MB
+each, with 50 selections per upload batch. GD creates smaller private previews;
+EXIF enables JPEG orientation correction. Without GD, previews use the original.
+After deploying this feature, run `php artisan migrate --force` to create the
+album and photo tables.
 
 Moving to cloud storage means installing `league/flysystem-aws-s3-v3`, filling in
 the S3 credentials in `.env`, and setting `FILESYSTEM_DISK=s3`. No application

@@ -102,6 +102,20 @@
             @break
 
         {{-- The video gallery: a frame with the play triangle cut into it. --}}
+        @case('photo')
+            <rect x="3.75" y="4.5" width="16.5" height="15" rx="2.25"/>
+            <path d="m3.75 16 4.5-4.5 4.5 4.5 3-3 4.5 4.5"/>
+            <circle cx="15.75" cy="8.75" r="1.25"/>
+            @break
+
+        @case('chevron-left')
+            <path d="m14.25 5.25-6.75 6.75 6.75 6.75"/>
+            @break
+
+        @case('chevron-right')
+            <path d="m9.75 5.25 6.75 6.75-6.75 6.75"/>
+            @break
+
         @case('video')
             <path d="M3.75 6.75A2.25 2.25 0 0 1 6 4.5h12a2.25 2.25 0 0 1 2.25 2.25v10.5A2.25 2.25 0 0 1 18 19.5H6a2.25 2.25 0 0 1-2.25-2.25V6.75Zm6.6 2.47a.6.6 0 0 0-.9.52v4.52a.6.6 0 0 0 .9.52l3.9-2.26a.6.6 0 0 0 0-1.04l-3.9-2.26Z"/>
             @break

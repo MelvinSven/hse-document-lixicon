@@ -450,6 +450,44 @@ is; at this size the colour only carries if it *is* the chip.
 Every glyph lives in `partials/icon.blade.php`, so an icon means the same thing on
 every screen that draws it and there is one file to change when one is wrong.
 
+### Photo documentation (added 2026-10-09)
+
+**Dokumentasi Foto** is a separate section immediately beside Video in the
+navigation. It holds company-wide albums, unrelated to the SOP grant matrix.
+Every signed-in account can browse, enlarge and download individual original
+photos. Admin and HRD (the full-access roles) create, edit and delete any album,
+including each other's, and add or remove its photos. Video writes remain
+Admin-only.
+
+Each album requires a title and activity date (no future date); project and
+description are optional. Project is free text, with suggestions from existing
+albums. The gallery searches titles by substring and projects by equality on
+the server, retains both filters in pagination, and orders newest activity date
+first, then newest album id. Twelve albums appear per page; the first photo is
+the cover. An album may be saved before any photos are uploaded.
+
+Photos accept JPG/JPEG, PNG and WebP, at most 10 MB each. The upload panel allows
+50 selections per batch and sends one file per request. Each file has its own
+status; successful uploads remain stored if another fails. Retry skips successes
+and uses an upload key to avoid duplicates after a lost response. A normal
+single-file form post remains available without JavaScript.
+
+Originals and thumbnails live on the private `local` disk under `photos/{album}/`.
+All image reads and downloads require authentication. Originals are preserved;
+GD creates small JPEG previews where available (with EXIF orientation when the
+extension is enabled). Without GD, or for images above 20 megapixels, the
+thumbnail route serves the original. The enlarged viewer supports previous/next
+and keyboard controls. Album ZIP downloads, captions, custom ordering and image
+editing are outside this feature.
+
+Album creation, metadata edits and photo uploads use the existing activity log.
+Deleting an album removes all its photos and files; deleting a photo removes its
+original and preview. Both are permanent and unlogged, as in §8.
+
+Deployment requires `php artisan migrate --force` for the two new tables and
+the committed frontend build. GD is recommended for smaller gallery responses;
+EXIF is optional. The 10 MB originals fit the existing PHP upload limits.
+
 ## 5. Scale
 
 | Metric | Estimate |

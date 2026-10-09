@@ -1,6 +1,10 @@
 import './bootstrap';
 
 import Alpine from 'alpinejs';
+import { photoUploader, photoViewer } from './photos';
+
+Alpine.data('photoUploader', photoUploader);
+Alpine.data('photoViewer', photoViewer);
 
 /**
  * Bulk upload panel.
