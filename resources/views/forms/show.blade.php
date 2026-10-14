@@ -31,7 +31,7 @@
      posts a request the policy will refuse is a trap, not a shortcut. The stub
      x-data keeps `over` and `error` defined for the bindings below, which are
      shared markup either way. --}}
-<div class="mb-8 rounded-lg border bg-white p-5 transition"
+<div class="card mb-8 gap-0 overflow-visible p-5 transition"
      @if ($canIssueBlanks)
          x-data="templateDrop()"
          x-on:dragover.prevent="over = true"
@@ -40,7 +40,7 @@
      @else
          x-data="{ over: false, error: '' }"
      @endif
-     :class="over ? 'border-accent ring-2 ring-accent/20' : 'border-ink-200'">
+     :class="over ? 'ring-2 ring-accent/30' : ''">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="text-sm font-semibold text-ink-900">Formulir template</h2>
@@ -152,8 +152,12 @@
              is the honest thing to show for a form nobody has filed a project
              against. --}}
         <form method="GET" class="flex flex-wrap items-center gap-2">
-            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari berdasarkan judul…"
-                   class="rounded-md border border-ink-200 px-3 py-1.5 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+            <div class="relative min-w-0 max-w-full">
+                <label for="record-search" class="sr-only">Cari judul arsip dokumen</label>
+                <input id="record-search" type="search" name="q" value="{{ request('q') }}" placeholder="Cari berdasarkan judul…"
+                       class="input bg-white ps-9">
+                @include('partials.search-icon')
+            </div>
 
             @if ($proyeks->isNotEmpty())
                 <label for="proyek" class="sr-only">Proyek</label>

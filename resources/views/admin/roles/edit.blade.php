@@ -17,7 +17,7 @@
     @else
         <form action="{{ route('admin.roles.update', $role) }}" method="POST"
               x-data="{ all: false }"
-              class="rounded-lg border border-ink-200 bg-white p-6">
+              class="card gap-0 overflow-visible px-6">
             @csrf
             @method('PUT')
 
@@ -34,7 +34,7 @@
                     <label class="flex items-start gap-3 rounded px-2 py-2 transition hover:bg-ink-50">
                         <input type="checkbox" name="sop_codes[]" value="{{ $entry['code'] }}"
                                @checked(in_array($entry['code'], old('sop_codes', $granted), true))
-                               class="mt-0.5 h-4 w-4 rounded border-ink-200 text-accent focus:ring-accent">
+                               class="input mt-0.5">
                         <span class="min-w-0">
                             <span class="block font-mono text-xs text-ink-800">{{ $entry['code'] }}</span>
                             <span class="block text-sm">{{ $entry['name'] }}</span>

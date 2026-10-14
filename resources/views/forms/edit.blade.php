@@ -14,7 +14,7 @@
 @endsection
 
 @section('content')
-    <form action="{{ route('forms.update', $form) }}" method="POST" class="max-w-2xl space-y-5 rounded-lg border border-ink-200 bg-white p-6">
+    <form action="{{ route('forms.update', $form) }}" method="POST" class="card max-w-2xl gap-5 overflow-visible px-6">
         @csrf
         @method('PUT')
         @include('forms._fields', ['form' => $form])

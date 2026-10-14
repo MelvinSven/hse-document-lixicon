@@ -28,14 +28,10 @@
         <div class="min-w-64 flex-1">
             <label for="video-search" class="sr-only">Cari judul video</label>
             <div class="relative">
-                {{-- The glyph turns colour once the box is answering something,
-                     as the master list's does. --}}
-                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 transition {{ $term !== '' ? 'text-video-600' : 'text-ink-400' }}">
-                    @include('partials.icon', ['name' => 'search', 'class' => 'h-[18px] w-[18px]'])
-                </span>
+                @include('partials.search-icon')
                 <input id="video-search" type="search" name="q" value="{{ $term }}" autocomplete="off"
                        placeholder="Cari judul video…"
-                       class="w-full rounded-md border border-ink-200 bg-white py-2 pl-10 pr-3 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+                       class="input bg-white w-full ps-9">
             </div>
         </div>
 
@@ -83,7 +79,7 @@
                 {{-- One component per card, so two players on one screen keep
                      their own play state. --}}
                 <article x-data="videoPlayer()"
-                         class="flex flex-col overflow-hidden rounded-lg border border-ink-200 bg-white">
+                         class="card min-w-0 gap-0 py-0">
                     {{-- 16:9, which is what YouTube serves. Fixed by ratio
                          rather than by height so the frame never letterboxes as
                          the grid narrows. --}}

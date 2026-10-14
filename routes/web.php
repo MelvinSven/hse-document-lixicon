@@ -7,7 +7,6 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\FormTemplateController;
-use App\Http\Controllers\PhotoAlbumController;
 use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\RecordController;
 use App\Http\Controllers\SearchController;
@@ -86,18 +85,18 @@ Route::middleware('auth')->group(function () {
         Route::delete('/videos/{video}', [VideoController::class, 'destroy'])->name('videos.destroy');
     });
 
-    // Photo documentation is company-wide, with Admin/HRD managing all albums.
-    Route::middleware('can:manage-photo-albums')->group(function () {
-        Route::get('/photo-albums/create', [PhotoAlbumController::class, 'create'])->name('photo-albums.create');
-        Route::post('/photo-albums', [PhotoAlbumController::class, 'store'])->name('photo-albums.store');
-        Route::get('/photo-albums/{photoAlbum}/edit', [PhotoAlbumController::class, 'edit'])->name('photo-albums.edit');
-        Route::put('/photo-albums/{photoAlbum}', [PhotoAlbumController::class, 'update'])->name('photo-albums.update');
-        Route::delete('/photo-albums/{photoAlbum}', [PhotoAlbumController::class, 'destroy'])->name('photo-albums.destroy');
-        Route::post('/photo-albums/{photoAlbum}/photos', [PhotoController::class, 'store'])->name('photos.store');
+    // Each gallery entry is one image; Admin/HRD manage, every account reads.
+    Route::middleware('can:manage-photos')->group(function () {
+        Route::get('/photos/create', [PhotoController::class, 'create'])->name('photos.create');
+        Route::post('/photos', [PhotoController::class, 'store'])->name('photos.store');
+        Route::get('/photos/{photo}/edit', [PhotoController::class, 'edit'])->name('photos.edit');
+        Route::put('/photos/{photo}', [PhotoController::class, 'update'])->name('photos.update');
         Route::delete('/photos/{photo}', [PhotoController::class, 'destroy'])->name('photos.destroy');
     });
-    Route::get('/photo-albums', [PhotoAlbumController::class, 'index'])->name('photo-albums.index');
-    Route::get('/photo-albums/{photoAlbum}', [PhotoAlbumController::class, 'show'])->name('photo-albums.show');
+    Route::get('/photos', [PhotoController::class, 'index'])->name('photos.index');
+    // Preserve old bookmarks without exposing album creation or management.
+    Route::get('/photo-albums', fn () => redirect()->route('photos.index'));
+    Route::get('/photo-albums/{path}', fn () => redirect()->route('photos.index'))->where('path', '.*');
     Route::get('/photos/{photo}/view', [PhotoController::class, 'view'])->name('photos.view');
     Route::get('/photos/{photo}/thumbnail', [PhotoController::class, 'thumbnail'])->name('photos.thumbnail');
     Route::get('/photos/{photo}/download', [PhotoController::class, 'download'])->name('photos.download');

@@ -1,160 +1,200 @@
-{{-- The glyph library. One place, so an icon means the same thing on every
-     screen that draws it and there is one file to change when one is wrong.
-
-     Colour is not set here — the caller passes it, because the hue belongs to
-     the thing being labelled rather than to the drawing. See the entity hue
-     tokens in resources/css/app.css.
-
-     Outline strokes at 1.6, matching the action buttons that predate this file.
-
-     Expects: $name. Optional: $class (defaults to 20px square). --}}
-<svg class="{{ $class ?? 'h-5 w-5' }}" fill="none" viewBox="0 0 24 24"
-     stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
-     aria-hidden="true">
+{{-- Generated from lucide-static 1.56.0 by npm run icons:sync.
+     Edit scripts/sync-icons.mjs to change the semantic icon mapping.
+     Lucide (ISC / Feather MIT): see licenses/lucide.txt.
+     Callers own colour, size and accessible control labels.
+     Expects $name; optional $class defaults to 20px square. --}}
+<svg xmlns="http://www.w3.org/2000/svg" class="lucide {{ $class ?? 'h-5 w-5' }}"
+     width="24" height="24" viewBox="0 0 24 24" fill="none"
+     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+     aria-hidden="true" focusable="false">
     @switch($name)
-        {{-- The whole archive at a glance: four panes, no one of them favoured. --}}
-        @case('dashboard')
-            <path d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/>
+        @case('dashboard') {{-- Lucide: layout-dashboard --}}
+            <rect width="7" height="9" x="3" y="3" rx="1" />
+            <rect width="7" height="5" x="14" y="3" rx="1" />
+            <rect width="7" height="9" x="14" y="12" rx="1" />
+            <rect width="7" height="5" x="3" y="16" rx="1" />
             @break
 
-        {{-- The master list: the register itself, open. --}}
-        @case('register')
-            <path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/>
+        @case('register') {{-- Lucide: book-open --}}
+            <path d="M12 5v16" />
+            <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" />
             @break
 
-        {{-- A blank form, ruled and waiting to be filled in. --}}
-        @case('form')
-            <path d="M9 12h6m-6 3.75h6M9 8.25h3M6.75 3.75h10.5a1.5 1.5 0 0 1 1.5 1.5v13.5a1.5 1.5 0 0 1-1.5 1.5H6.75a1.5 1.5 0 0 1-1.5-1.5V5.25a1.5 1.5 0 0 1 1.5-1.5Z"/>
+        @case('form') {{-- Lucide: file-text --}}
+            <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+            <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+            <path d="M10 9H8" />
+            <path d="M16 13H8" />
+            <path d="M16 17H8" />
             @break
 
-        {{-- Filing a scan. --}}
-        @case('upload')
-            <path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 7.5 12 3m0 0L7.5 7.5M12 3v13.5"/>
+        @case('upload') {{-- Lucide: upload --}}
+            <path d="M12 3v12" />
+            <path d="m17 8-5-5-5 5" />
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             @break
 
-        {{-- What has already been filed: the box on the shelf. --}}
-        @case('archive')
-            <path d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"/>
+        @case('archive') {{-- Lucide: archive --}}
+            <rect width="20" height="5" x="2" y="3" rx="1" />
+            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+            <path d="M10 12h4" />
             @break
 
-        {{-- A month of filing. --}}
-        @case('calendar')
-            <path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5M7.5 12.75h.008v.008H7.5v-.008Zm3.75 0h.008v.008h-.008v-.008Zm3.75 0h.008v.008h-.008v-.008ZM7.5 16.5h.008v.008H7.5V16.5Zm3.75 0h.008v.008h-.008V16.5Z"/>
+        @case('calendar') {{-- Lucide: calendar-days --}}
+            <path d="M8 2v3" />
+            <path d="M16 2v3" />
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M3 9h18" />
+            <path d="M8 13h.01" />
+            <path d="M12 13h.01" />
+            <path d="M16 13h.01" />
+            <path d="M8 17h.01" />
+            <path d="M12 17h.01" />
+            <path d="M16 17h.01" />
             @break
 
-        {{-- The log is a record of when, so it wears a clock. --}}
-        @case('clock')
-            <path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+        @case('clock') {{-- Lucide: clock --}}
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 6v6l4 2" />
             @break
 
-        {{-- Accounts. A department, not a person, hence the group. --}}
-        @case('users')
-            <path d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/>
+        @case('users') {{-- Lucide: users --}}
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <circle cx="9" cy="7" r="4" />
             @break
 
-        {{-- Grants. A role is a key to a set of SOPs, and nothing more. --}}
-        @case('key')
-            <path d="M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1 1 21.75 8.25Z"/>
+        @case('key') {{-- Lucide: key-round --}}
+            <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+            <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
             @break
 
-        @case('logout')
-            <path d="M8.25 9V5.25A2.25 2.25 0 0 1 10.5 3h6a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21h-6a2.25 2.25 0 0 1-2.25-2.25V15m-3 0-3-3m0 0 3-3m-3 3H15"/>
+        @case('logout') {{-- Lucide: log-out --}}
+            <path d="m16 17 5-5-5-5" />
+            <path d="M21 12H9" />
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
             @break
 
-        @case('search')
-            <path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+        @case('search') {{-- Lucide: search --}}
+            <path d="m21 21-4.34-4.34" />
+            <circle cx="11" cy="11" r="8" />
             @break
 
-        @case('help')
-            <path d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z"/>
+        @case('help') {{-- Lucide: circle-help --}}
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <path d="M12 17h.01" />
             @break
 
-        @case('check')
-            <path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+        @case('check') {{-- Lucide: circle-check --}}
+            <circle cx="12" cy="12" r="10" />
+            <path d="m16 9-5.5 5.5L8 12" />
             @break
 
-        @case('warning')
-            <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/>
+        @case('warning') {{-- Lucide: triangle-alert --}}
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
             @break
 
-        {{-- One account, on the sign-in field. The group glyph above is
-             accounts as an area of the application; this is the person
-             typing. --}}
-        @case('user')
-            <path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/>
+        @case('user') {{-- Lucide: user-round --}}
+            <circle cx="12" cy="8" r="5" />
+            <path d="M20 21a8 8 0 0 0-16 0" />
             @break
 
-        {{-- A password field. Not the grant key above: that is what a role may
-             reach, this is the secret being typed. --}}
-        @case('lock')
-            <path d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
+        @case('lock') {{-- Lucide: lock-keyhole --}}
+            <circle cx="12" cy="16" r="1" />
+            <rect x="3" y="10" width="18" height="12" rx="2" />
+            <path d="M7 10V7a5 5 0 0 1 10 0v3" />
             @break
 
-        {{-- Reading something rather than downloading it. --}}
-        @case('eye')
-            <path d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.964-7.178Z"/>
-            <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+        @case('eye') {{-- Lucide: eye --}}
+            <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+            <circle cx="12" cy="12" r="3" />
             @break
 
-        {{-- The same eye, struck through: what is shown can be hidden again. --}}
-        @case('eye-off')
-            <path d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243"/>
+        @case('eye-off') {{-- Lucide: eye-off --}}
+            <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+            <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+            <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+            <path d="m2 2 20 20" />
             @break
 
-        {{-- The video gallery: a frame with the play triangle cut into it. --}}
-        @case('photo')
-            <rect x="3.75" y="4.5" width="16.5" height="15" rx="2.25"/>
-            <path d="m3.75 16 4.5-4.5 4.5 4.5 3-3 4.5 4.5"/>
-            <circle cx="15.75" cy="8.75" r="1.25"/>
+        @case('photo') {{-- Lucide: image --}}
+            <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+            <circle cx="9" cy="9" r="2" />
+            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
             @break
 
-        @case('chevron-left')
-            <path d="m14.25 5.25-6.75 6.75 6.75 6.75"/>
+        @case('chevron-left') {{-- Lucide: chevron-left --}}
+            <path d="m15 18-6-6 6-6" />
             @break
 
-        @case('chevron-right')
-            <path d="m9.75 5.25 6.75 6.75-6.75 6.75"/>
+        @case('chevron-down') {{-- Lucide: chevron-down --}}
+            <path d="m6 9 6 6 6-6" />
             @break
 
-        @case('video')
-            <path d="M3.75 6.75A2.25 2.25 0 0 1 6 4.5h12a2.25 2.25 0 0 1 2.25 2.25v10.5A2.25 2.25 0 0 1 18 19.5H6a2.25 2.25 0 0 1-2.25-2.25V6.75Zm6.6 2.47a.6.6 0 0 0-.9.52v4.52a.6.6 0 0 0 .9.52l3.9-2.26a.6.6 0 0 0 0-1.04l-3.9-2.26Z"/>
+        @case('chevron-right') {{-- Lucide: chevron-right --}}
+            <path d="m9 18 6-6-6-6" />
             @break
 
-        {{-- Start the player. Filled, not outlined: it is a state, not a shape. --}}
-        @case('play')
-            {{-- Filled rather than stroked: at 14px an outlined triangle reads
-                 as a smudge, and this one sits on a chip beside a stroked
-                 pause. fill overrides the root's fill="none". --}}
-            <path fill="currentColor" stroke="none" d="M6.75 5.6a.75.75 0 0 1 1.13-.65l10.2 6.4a.75.75 0 0 1 0 1.3l-10.2 6.4a.75.75 0 0 1-1.13-.65V5.6Z"/>
+        @case('video') {{-- Lucide: clapperboard --}}
+            <path d="m12.296 3.464 3.02 3.956" />
+            <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" />
+            <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <path d="m6.18 5.276 3.1 3.899" />
             @break
 
-        {{-- Hold it where it is. --}}
-        @case('pause')
-            <path d="M9 5.25v13.5M15 5.25v13.5"/>
+        @case('play') {{-- Lucide: play --}}
+            <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
             @break
 
-        {{-- Fill the screen: four corners pushing outward. --}}
-        @case('fullscreen')
-            <path d="M3.75 9V4.5a.75.75 0 0 1 .75-.75H9m6 0h4.5a.75.75 0 0 1 .75.75V9m0 6v4.5a.75.75 0 0 1-.75.75H15m-6 0H4.5a.75.75 0 0 1-.75-.75V15"/>
+        @case('pause') {{-- Lucide: pause --}}
+            <rect x="14" y="3" width="5" height="18" rx="1" />
+            <rect x="5" y="3" width="5" height="18" rx="1" />
             @break
 
-        {{-- The navigation, folded away. Three rules, the bar itself reduced
-             to the lines it holds. Drawn only below the breakpoint where the
-             links no longer fit along one row. --}}
-        @case('menu')
-            <path d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5"/>
+        @case('fullscreen') {{-- Lucide: maximize --}}
+            <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+            <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
             @break
 
-        {{-- The same bar, unfolded: what closes what 'menu' opened. Not a
-             delete — nothing is destroyed by it — which is why it is its own
-             glyph and not the one the Hapus buttons draw. --}}
-        @case('close')
-            <path d="M6 18 18 6M6 6l12 12"/>
+        @case('menu') {{-- Lucide: menu --}}
+            <path d="M4 5h16" />
+            <path d="M4 12h16" />
+            <path d="M4 19h16" />
             @break
 
-        {{-- Nothing filed here yet: an empty tray, not a warning. --}}
-        @case('empty')
-            <path d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H6.911a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661Z"/>
+        @case('close') {{-- Lucide: x --}}
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+            @break
+
+        @case('empty') {{-- Lucide: inbox --}}
+            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+            <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+            @break
+
+        @case('download') {{-- Lucide: download --}}
+            <path d="M12 15V3" />
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="m7 10 5 5 5-5" />
+            @break
+
+        @case('edit') {{-- Lucide: square-pen --}}
+            <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+            <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
+            @break
+
+        @case('delete') {{-- Lucide: trash-2 --}}
+            <path d="M10 11v6" />
+            <path d="M14 11v6" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+            <path d="M3 6h18" />
+            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
             @break
     @endswitch
 </svg>

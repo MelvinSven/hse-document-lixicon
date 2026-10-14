@@ -11,13 +11,11 @@
     the EMS sign-in read as one company rather than two systems.
 
     Form on the left, photograph on the right. The form panel is the narrower of
-    the two and sits on white over a faint dot grid; the photograph fills the
-    rest under an accent wash.
+    the two and sits on plain white; the photograph fills the rest under an
+    accent wash.
 
-    The fields are underlines rather than boxes, each with a leading glyph and a
-    placeholder where a visible label used to be. The labels are still there for
-    screen readers — a placeholder is not a label, and it disappears the moment
-    anyone types.
+    The fields use the same Basecoat inputs as the rest of the application.
+    Labels remain available to screen readers when placeholders disappear.
 
     The photograph is hidden below lg. On a phone it would push the form off the
     fold, and the form is the only thing anyone came here to use.
@@ -26,13 +24,8 @@
 
 <div class="flex min-h-full flex-col lg:flex-row">
 
-    {{-- Sign-in panel.
-
-         The dot grid is one decorative rule with no Tailwind utility worth
-         inventing, so it is written here: 1px dots on a 22px pitch, light
-         enough to read as paper texture rather than as a grid to align to. --}}
-    <div class="flex flex-1 items-center justify-center px-6 py-12 sm:px-10 lg:w-[42%] lg:flex-none"
-         style="background-image: radial-gradient(circle, rgb(148 163 184 / 0.25) 1px, transparent 1px); background-size: 22px 22px;">
+    {{-- Sign-in panel. --}}
+    <div class="flex flex-1 items-center justify-center px-6 py-12 sm:px-10 lg:w-[42%] lg:flex-none">
         <div class="w-full max-w-[26rem]">
 
             {{-- The mark carries the wordmark, so it stands alone: setting the
@@ -55,36 +48,28 @@
                     </div>
                 @endif
 
-                {{-- focus-within on the row, so the underline answers the moment
-                     the field is focused. --}}
-                <div class="flex items-center gap-3 border-b border-ink-200 py-2.5 transition focus-within:border-accent">
-                    <span class="text-ink-400">
-                        @include('partials.icon', ['name' => 'user', 'class' => 'h-5 w-5'])
-                    </span>
+                <div>
                     <label for="username" class="sr-only">Nama Pengguna</label>
                     {{-- No default value. It used to arrive pre-filled with
                          "admin", which named the one account worth attacking on
                          a screen anyone can reach. --}}
                     <input id="username" name="username" type="text" required autofocus autocomplete="username"
                            placeholder="Nama Pengguna" value="{{ old('username') }}"
-                           class="w-full border-0 bg-transparent p-0 text-base text-ink-900 placeholder:text-ink-400 focus:ring-0 focus:outline-none">
+                           class="input h-11 w-full bg-white">
                 </div>
 
                 <div x-data="{ show: false }"
-                     class="mt-7 flex items-center gap-3 border-b border-ink-200 py-2.5 transition focus-within:border-accent">
-                    <span class="text-ink-400">
-                        @include('partials.icon', ['name' => 'lock', 'class' => 'h-5 w-5'])
-                    </span>
+                     class="relative mt-5">
                     <label for="password" class="sr-only">Kata Sandi</label>
                     {{-- x-bind:type rather than a swapped input, so the field
                          keeps its value, focus and autofill entry when
                          revealed. --}}
                     <input id="password" name="password" required autocomplete="current-password"
                            x-bind:type="show ? 'text' : 'password'" type="password" placeholder="Kata Sandi"
-                           class="w-full border-0 bg-transparent p-0 text-base text-ink-900 placeholder:text-ink-400 focus:ring-0 focus:outline-none">
+                           class="input h-11 w-full bg-white pe-11">
                     <button type="button" x-on:click="show = ! show"
                             x-bind:aria-label="show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                            class="shrink-0 text-ink-400 transition hover:text-ink-800 focus-visible:text-accent focus-visible:outline-none">
+                            class="absolute end-1 top-1 flex h-9 w-9 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-ink-100 hover:text-ink-800 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">
                         <span x-show="! show">
                             @include('partials.icon', ['name' => 'eye', 'class' => 'h-5 w-5'])
                         </span>
@@ -95,7 +80,7 @@
                 </div>
 
                 <label class="mt-7 flex items-center gap-2.5 text-sm text-ink-600">
-                    <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-ink-200 text-accent focus:ring-accent">
+                    <input type="checkbox" name="remember" value="1" class="input">
                     Ingat saya
                 </label>
 

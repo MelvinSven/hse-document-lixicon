@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'basecoat-css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -149,6 +150,83 @@
     --color-row-hover: oklch(0.945 0.028 253);
 }
 
+/* Basecoat's neutral dropdown surfaces use the archive's existing ink palette.
+   Keep its local highlight separate from the application's blue action accent. */
+:root {
+    --radius: 0.5rem;
+    --foreground: var(--color-ink-900);
+    --popover-foreground: var(--color-ink-900);
+    --muted: var(--color-ink-100);
+    --muted-foreground: var(--color-ink-600);
+    --border: var(--color-ink-200);
+    --input: var(--color-ink-200);
+    --ring: var(--color-accent);
+}
+
+.archive-select,
+.archive-combobox,
+.archive-menu {
+    --color-accent: var(--color-ink-100);
+    --color-accent-foreground: var(--color-ink-900);
+    --ring: oklch(0.45 0.13 253);
+}
+
+.archive-select > button,
+.archive-combobox > input[role='combobox'] {
+    background-color: white;
+}
+
+.archive-select {
+    min-width: 0;
+    max-width: min(100%, calc(100vw - 2rem));
+}
+
+.archive-select [data-popover],
+.archive-combobox [data-popover] {
+    width: 100%;
+    max-width: calc(100vw - 2rem);
+}
+
+.archive-select [role='listbox'] {
+    max-height: min(18rem, 50vh);
+    overflow-y: auto;
+}
+
+/* These typeaheads retain Alpine's dependent SOP/form selection behavior. */
+.archive-combobox [role='option'] {
+    white-space: normal;
+}
+
+.archive-combobox [role='listbox']::before {
+    display: none;
+}
+
+.archive-combobox [role='option'] > span {
+    display: block;
+    width: 100%;
+}
+
+.archive-menu > [data-popover] {
+    width: min(20rem, calc(100vw - 2rem));
+    min-width: 0;
+    max-height: calc(100dvh - 5rem);
+}
+
+.archive-menu > button[aria-expanded='true'] [data-menu-icon],
+.archive-menu > button[aria-expanded='false'] [data-close-icon] {
+    display: none;
+}
+
+.archive-menu > button[aria-expanded='true'] [data-close-icon] {
+    display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(.archive-select, .archive-combobox, .archive-menu) [data-popover] {
+        transition: none;
+    }
+}
+
 /* Alpine hides these until it boots; without the rule the SOP dropdown flashes
    open on every page load. */
 [x-cloak] {
@@ -166,6 +244,28 @@
    than an Alpine component. */
 summary.nav-toggle::-webkit-details-marker {
     display: none;
+}
+
+/* Basecoat checkboxes retain a white unchecked surface on the sheet's blue
+   header. Its native mixed state needs a dash for the activity select-all. */
+.input[type='checkbox']:not(:checked):not(:indeterminate) {
+    background-color: var(--background);
+}
+
+.input[type='checkbox']:is(:checked, :indeterminate) {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    color: white;
+}
+
+.input[type='checkbox']:indeterminate::after {
+    content: '';
+    display: block;
+    width: 0.5rem;
+    height: 0.125rem;
+    border-radius: 1px;
+    background-color: currentColor;
+    mask: none;
 }
 
 /* Tabular figures keep record dates and file sizes aligned down a column. */

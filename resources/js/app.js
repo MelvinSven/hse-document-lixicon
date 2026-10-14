@@ -1,10 +1,12 @@
 import './bootstrap';
 
 import Alpine from 'alpinejs';
-import { photoUploader, photoViewer } from './photos';
+import { photoForm, photoViewer } from './photos';
+import { enhanceDropdowns, projectSuggestions } from './dropdowns';
 
-Alpine.data('photoUploader', photoUploader);
+Alpine.data('photoForm', photoForm);
 Alpine.data('photoViewer', photoViewer);
+Alpine.data('projectSuggestions', projectSuggestions);
 
 /**
  * Bulk upload panel.
@@ -999,3 +1001,4 @@ Alpine.data('videoPlayer', () => ({
 
 window.Alpine = Alpine;
 Alpine.start();
+enhanceDropdowns(Alpine);

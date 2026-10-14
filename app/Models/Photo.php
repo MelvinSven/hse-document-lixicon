@@ -13,7 +13,13 @@ class Photo extends Model
     protected $fillable = [
         'photo_album_id', 'upload_key', 'original_name', 'file_path',
         'thumbnail_path', 'file_size', 'mime_type', 'uploaded_by',
+        'title', 'activity_date', 'proyek', 'description',
     ];
+
+    protected function casts(): array
+    {
+        return ['activity_date' => 'date'];
+    }
 
     public function album(): BelongsTo
     {

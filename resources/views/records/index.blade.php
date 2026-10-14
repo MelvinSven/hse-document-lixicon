@@ -17,8 +17,8 @@
      x-on:dragover.prevent="dragging = true"
      x-on:dragleave.prevent="dragLeave($event)"
      x-on:drop.prevent="drop($event)"
-     class="rounded-lg border bg-white p-5 transition"
-     :class="dragging ? 'border-accent ring-2 ring-accent/20' : 'border-ink-200'">
+     class="card gap-0 overflow-visible p-5 transition"
+     :class="dragging ? 'ring-2 ring-accent/30' : ''">
 
     <div>
         <h2 class="text-md font-semibold text-ink-900">Unggah formulir terisi</h2>
@@ -96,18 +96,18 @@
                     <div>
                         <label class="block text-xs font-medium text-ink-600">Judul</label>
                         <input type="text" x-model="item.title" :disabled="item.status === 'done'"
-                               class="mt-1 w-full rounded border border-ink-200 px-2 py-1.5 text-sm disabled:bg-ink-100 disabled:text-ink-400">
+                               class="input bg-white mt-1 w-full disabled:bg-ink-100">
                         <p class="mt-1 truncate text-xs text-ink-400" x-text="item.name"></p>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-ink-600">Tanggal arsip dokumen</label>
                         <input type="date" x-model="item.date" :max="today" :disabled="item.status === 'done'"
-                               class="tnum mt-1 w-full rounded border border-ink-200 px-2 py-1.5 text-sm disabled:bg-ink-100 disabled:text-ink-400">
+                               class="input bg-white tnum mt-1 w-full disabled:bg-ink-100">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-ink-600">Proyek</label>
                         <input type="text" x-model="item.proyek" :disabled="item.status === 'done'"
-                               class="mt-1 w-full rounded border border-ink-200 px-2 py-1.5 text-sm disabled:bg-ink-100 disabled:text-ink-400">
+                               class="input bg-white mt-1 w-full disabled:bg-ink-100">
                     </div>
                     <div class="flex items-center gap-2 pb-1.5">
                         <span class="text-xs font-medium"

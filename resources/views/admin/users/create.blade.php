@@ -11,7 +11,7 @@
 @endsection
 
 @section('content')
-    <form action="{{ route('admin.users.store') }}" method="POST" class="max-w-2xl space-y-5 rounded-lg border border-ink-200 bg-white p-6">
+    <form action="{{ route('admin.users.store') }}" method="POST" class="card max-w-2xl gap-5 overflow-visible px-6">
         @csrf
         @include('admin.users._fields', ['user' => null])
 

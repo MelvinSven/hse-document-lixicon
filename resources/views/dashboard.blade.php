@@ -48,7 +48,7 @@
 
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ($tiles as $tile)
-            <div class="rounded-lg border border-ink-200 bg-white px-4 py-3.5">
+            <div class="card gap-0 px-4 py-3.5">
                 <div class="flex justify-between">
                     <p class="text-lg font-medium text-black">{{ $tile['label'] }}</p>
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white {{ $tile['chip'] }}">
@@ -64,7 +64,7 @@
         @endforeach
     </div>
 
-    <div class="mt-6 overflow-hidden rounded-lg border border-ink-200 bg-white">
+    <div class="card mt-6 gap-0 py-0">
         <div class="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-3">
             <div class="flex items-center gap-2.5">
                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-record-600 text-white">
@@ -132,7 +132,7 @@
          subjects are polymorphic and cannot be scoped per role, so HRD reaches
          every document without reaching this. Same gate as /activity. --}}
     @if (! is_null($activity))
-        <div class="mt-6 overflow-hidden rounded-lg border border-ink-200 bg-white">
+        <div class="card mt-6 gap-0 py-0">
             <div class="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-3">
                 <div class="flex items-center gap-2.5">
                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-log-600 text-white">
@@ -186,7 +186,7 @@
          Recessed rather than white: a second white card directly under the
          panels above reads as more of them. Tinted one step below the page keeps
          it legible without competing with them. --}}
-    <div class="mt-8 flex items-start gap-3 rounded-lg border border-ink-200 bg-ink-50 px-4 py-3.5">
+    <div class="card mt-8 flex-row items-start gap-3 bg-ink-50 px-4 py-3.5">
         {{-- Help is not an area of the archive, so it keeps the accent rather
              than borrowing a hue that means something else. --}}
         <span class="mt-px shrink-0 text-accent">

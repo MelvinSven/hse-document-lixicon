@@ -49,7 +49,7 @@
         'sops.index' => ['Master List', 'sop'],
         'records.index' => ['Unggahan', 'record'],
         'videos.index' => ['Video', 'video'],
-        'photo-albums.index' => ['Dokumentasi Foto', 'photo'],
+        'photos.index' => ['Foto', 'photo'],
     ];
 
     if (auth()->user()?->isAdmin()) {
@@ -78,7 +78,6 @@
         'templates.*' => 'form',
         'records.*' => 'record',
         'videos.*' => 'video',
-        'photo-albums.*' => 'photo',
         'photos.*' => 'photo',
         'search' => 'record',
     ] as $pattern => $candidate) {
@@ -140,29 +139,17 @@
             </form>
         </nav>
 
-        {{-- The same links, folded away, below lg.
-
-             <details> rather than an Alpine component, which is the one place
-             in this application that reaches for markup instead. Every other
-             piece of interactivity here degrades to something the server
-             answers — the finder falls back to a plain GET, the uploader to a
-             normal form post — but a navigation bar has no server-side fallback
-             to fall back to. x-cloak plus x-show would leave the panel hidden
-             for good if the bundle failed to boot, and the whole site would be
-             unreachable from a phone. details/summary needs no script at all,
-             carries its own expanded state for a screen reader, and closes by
-             itself on the full page load every link here causes.
-
-             `group` and `group-open:` are what swap the two glyphs; `list-none`
-             takes the disclosure triangle off, with the Safari half of that in
-             app.css. --}}
+        {{-- Below lg, dropdowns.js enhances this into a Basecoat Dropdown Menu.
+             The details/summary fallback keeps every link reachable if the
+             bundle fails to boot. group-open swaps its icons without JS;
+             Basecoat's enhanced trigger uses aria-expanded instead. --}}
         {{-- No `relative` here, deliberately. The panel below is positioned
              against the <header>, which is what `inset-x-0 top-full` is written
              for: full page width, hanging off the bottom of the bar. Position
              this element too and the panel resolves against it instead — a
              40px-wide summary — and the menu renders as a sliver of wrapped
              text in the corner. --}}
-        <details class="group ml-auto lg:hidden">
+        <details data-basecoat-menu class="group ml-auto lg:hidden">
             {{-- The button is the span inside, not the summary itself. A
                  summary carrying display:flex stops being a list-item, and
                  Safari used to stop toggling the details along with it — so
@@ -172,10 +159,10 @@
             <summary class="nav-toggle cursor-pointer list-none rounded-md focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">
                 <span class="sr-only">Menu navigasi</span>
                 <span class="flex h-10 w-10 items-center justify-center rounded-md text-ink-600 transition hover:bg-ink-100 hover:text-ink-900">
-                    <span class="group-open:hidden">
+                    <span data-menu-icon class="group-open:hidden">
                         @include('partials.icon', ['name' => 'menu', 'class' => 'h-6 w-6'])
                     </span>
-                    <span class="hidden group-open:block">
+                    <span data-close-icon class="hidden group-open:block">
                         @include('partials.icon', ['name' => 'close', 'class' => 'h-6 w-6'])
                     </span>
                 </span>
@@ -233,6 +220,10 @@
 
     @yield('content')
 </main>
+
+<template id="dropdown-chevron">
+    @include('partials.icon', ['name' => 'chevron-down', 'class' => 'h-4 w-4 shrink-0 text-ink-600'])
+</template>
 
 </body>
 </html>

@@ -33,7 +33,7 @@
          posts a request the policy will refuse is a trap, not a shortcut. The
          stub x-data keeps `over` and `error` defined for the bindings below,
          which are shared markup either way. --}}
-    <div class="mb-8 rounded-lg border bg-white p-5 transition"
+    <div class="card mb-8 gap-0 overflow-visible p-5 transition"
          @if ($canFileDocument)
              x-data="documentDrop()"
              x-on:dragover.prevent="over = true"
@@ -42,7 +42,7 @@
          @else
              x-data="{ over: false, error: '' }"
          @endif
-         :class="over ? 'border-accent ring-2 ring-accent/20' : 'border-ink-200'">
+         :class="over ? 'ring-2 ring-accent/30' : ''">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="text-sm font-semibold text-ink-900">Dokumen SOP</h2>

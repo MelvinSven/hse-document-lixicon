@@ -28,19 +28,13 @@
         <div class="min-w-64 flex-1">
             <label for="finder" class="sr-only">Cari formulir atau nama SOP</label>
             <div class="relative">
-                {{-- The glyph turns colour once the box is answering something, so
-                     the one control that drives this whole screen shows whether it
-                     is doing anything. --}}
-                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 transition"
-                      :class="q.trim() ? 'text-sop-600' : 'text-ink-400'">
-                    @include('partials.icon', ['name' => 'search', 'class' => 'h-[18px] w-[18px]'])
-                </span>
+                @include('partials.search-icon')
                 {{-- name="q" as well as x-model: the name is what the no-JS submit
                      posts, x-model is what drives the live filter and the fetch.
                      Same for the two selects beside it. --}}
                 <input id="finder" type="search" name="q" x-model="q" value="{{ $term }}" autocomplete="off"
                        placeholder="Cari nama formulir, nama SOP, nama unggahan…"
-                       class="w-full rounded-md border border-ink-200 bg-white py-2 pl-10 pr-3 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+                       class="input bg-white w-full ps-9">
             </div>
         </div>
 

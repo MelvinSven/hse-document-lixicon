@@ -53,7 +53,7 @@
                 <div>
                     <label for="tanggal" class="block text-xs font-medium text-ink-600">Tanggal</label>
                     <input id="tanggal" name="tanggal" type="date" value="{{ $date }}" max="{{ now()->toDateString() }}"
-                           class="tnum mt-1 rounded-md border border-ink-200 bg-white px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+                           class="input bg-white tnum mt-1">
                 </div>
                 <button type="submit" class="rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Terapkan</button>
                 @if ($date !== '')
@@ -79,7 +79,7 @@
                                      behind it, so x-effect sets it rather than a
                                      : binding. --}}
                                 <input type="checkbox" aria-label="Pilih semua entri di halaman ini"
-                                       class="h-4 w-4 rounded border-ink-200 text-accent focus:ring-accent"
+                                       class="input"
                                        :checked="allSelected"
                                        x-effect="$el.indeterminate = someSelected"
                                        x-on:change="toggleAll($event.target.checked)">
@@ -102,7 +102,7 @@
                                     <input type="checkbox" form="activity-bulk" name="ids[]" value="{{ $entry->id }}"
                                            x-model="selected"
                                            aria-label="Pilih entri {{ $entry->created_at->translatedFormat('d M Y H:i') }}"
-                                           class="h-4 w-4 rounded border-ink-200 text-accent focus:ring-accent">
+                                           class="input">
                                 </td>
                                 <td class="tnum px-3 py-2 whitespace-nowrap text-ink-600">{{ $entry->created_at->translatedFormat('d M Y H:i') }}</td>
                                 <td class="px-3 py-2">

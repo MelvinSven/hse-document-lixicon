@@ -12,7 +12,7 @@
          what drives the preview. --}}
     <input id="youtube_url" name="youtube_url" type="url" required x-model="url"
            value="{{ old('youtube_url', $video?->youtube_url) }}" placeholder="https://www.youtube.com/watch?v=xxxxxxxxxxx"
-           class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+           class="input bg-white mt-1 w-full">
     <p class="mt-1 text-xs text-ink-600">Tautan tonton, tautan bagikan, tautan sematan, atau Shorts — semuanya diterima.</p>
 
     {{-- Only once something has been typed that is not a YouTube link. An empty
@@ -40,7 +40,7 @@
         <label for="title" class="block text-sm font-medium text-ink-800">Judul</label>
         <input id="title" name="title" type="text" required maxlength="255"
                value="{{ old('title', $video?->title) }}" placeholder="Serah Terima Proyek Cikarang"
-               class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+               class="input bg-white mt-1 w-full">
     </div>
 
     <div>
@@ -49,19 +49,19 @@
              been made, not what is planned. --}}
         <input id="video_date" name="video_date" type="date" required max="{{ now()->toDateString() }}"
                value="{{ old('video_date', ($video?->video_date ?? now())->toDateString()) }}"
-               class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+               class="input bg-white mt-1 w-full">
     </div>
 
     <div>
         <label for="proyek" class="block text-sm font-medium text-ink-800">Proyek</label>
         <input id="proyek" name="proyek" type="text" required maxlength="255"
                value="{{ old('proyek', $video?->proyek) }}" placeholder="Cikarang Plant"
-               class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+               class="input bg-white mt-1 w-full">
     </div>
 
     <div class="sm:col-span-2">
         <label for="description" class="block text-sm font-medium text-ink-800">Deskripsi <span class="font-normal text-ink-400">(opsional)</span></label>
         <textarea id="description" name="description" rows="3" maxlength="5000"
-                  class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">{{ old('description', $video?->description) }}</textarea>
+                  class="textarea mt-1 w-full bg-white">{{ old('description', $video?->description) }}</textarea>
     </div>
 </div>

@@ -17,7 +17,7 @@
          wrong video is caught here rather than on the gallery. --}}
     <form x-data="videoForm({ url: @js(old('youtube_url', $video->youtube_url)) })"
           action="{{ route('videos.update', $video) }}" method="POST"
-          class="max-w-2xl space-y-5 rounded-lg border border-ink-200 bg-white p-6">
+          class="card max-w-2xl gap-5 overflow-visible px-6">
         @csrf
         @method('PUT')
         @include('videos._fields', ['video' => $video])

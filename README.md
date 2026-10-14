@@ -97,19 +97,60 @@ on disk. Uploads are faked with `Storage::fake('local')`.
 | `ActivityLogTest` | What is logged, what is deliberately not, ordering, pagination, the date filter, admin-only pruning one row at a time or in bulk |
 | `DashboardTest` | Scoped totals and recent uploads, the five-row panels and their blank-template column, the admin-only activity panel, the help card's move |
 | `VideoGalleryTest` | The gallery is open to every account, filing, editing and removing a video is Admin's alone, the YouTube link parse and reparse on edit, the required fields, the no-future date, the title search and project filter, and that no card links out to YouTube |
-| `PhotoDocumentationTest` | Company-wide photo albums; Admin/HRD writes, optional projects, image validation, private originals/thumbnails, retry without duplicates, filters, pagination and deletion of files |
+| `PhotoDocumentationTest` | Individual image grid; Admin/HRD writes, single-file validation, optional projects, private originals/thumbnails, filters, pagination and file deletion |
+| `PhotoGalleryMigrationTest` | Existing album images retain files, metadata and ids; rollback/reapply preserves new images and independent edits |
 
 Every named route but Laravel's two internal `storage.local` ones is exercised.
 
-Photo uploader and viewer behavior is checked with `node --test tests/js/photos.test.mjs`.
+Single-image form and viewer behavior is checked with `node --test tests/js/photos.test.mjs`.
+
+Run `npm test` for all JavaScript tests, including Basecoat dropdown keyboard
+navigation, native form values, validation, Alpine filter clearing, and mobile
+navigation. These use jsdom and do not require a browser or database.
+
+## Basecoat UI
+
+[Basecoat UI](https://basecoatui.com/installation/) is installed through npm and
+bundled by Vite with the Vega stylesheet. Only the Select and Dropdown Menu
+JavaScript controllers are loaded, alongside the Basecoat runtime.
+
+`resources/js/dropdowns.js` enhances every single-value `<select>` in the app
+layout. Keep the real select's unique `id`, `name`, options, validation and change
+handler: it remains the submitted control and the no-JavaScript fallback. The
+enhancer connects Basecoat selections to that control and its Alpine `x-model`,
+including the master-list finder's Bersihkan action.
+
+The SOP/form upload pickers and photo project suggestions use Basecoat combobox
+styles with Alpine managing their existing dependent selection and free-text
+behavior. Mobile navigation becomes a Basecoat Dropdown Menu; its original
+`details`/`summary` markup remains usable when JavaScript is unavailable.
+
+Dropdown tokens are mapped to the archive's ink palette in `resources/css/app.css`.
+Text, date, URL, password, file and checkbox controls use Basecoat's `input`
+class; descriptions use `textarea`. Search fields share
+`resources/views/partials/search-icon.blade.php` and reserve space with `ps-9`.
+The activity log's select-all checkbox retains its native indeterminate state,
+with a mixed-state dash styled alongside the other Basecoat controls.
+Editor forms, upload panels, dashboard panels and gallery entries use Basecoat's
+`card` component. Cards containing a picker use `overflow-visible` so dropdowns
+remain usable. Gallery media remains full bleed; sheet tables retain their grid.
+
+Icons come from `lucide-static` and are rendered by the shared Blade icon partial.
+To change the semantic mapping, edit `scripts/sync-icons.mjs`, run
+`npm run icons:sync`, then rebuild. The generated partial and Lucide license are
+committed, so production needs no icon JavaScript or Node installation.
+
+As with other UI changes, run `npm run build` and include `public/build/` when
+committing changes to these components.
 
 ## Where uploaded files live
 
 Scans are written to the Laravel `local` disk, rooted at `storage/app/private`,
 under `records/{form}/`. Blank templates sit beside them under `templates/{form}/`
 and SOP documents under `sop-documents/{sop}/`.
-Photo originals and previews live under `photos/{album}/` on the same private disk.
-All signed-in accounts can view and download photos; Admin and HRD manage albums.
+New photo originals and previews live under `photos/individual/` on the same private disk.
+Older photo paths remain unchanged.
+All signed-in accounts can view and download photos; Admin and HRD manage individual images.
 
 None of it is web-accessible, and `php artisan storage:link` must never be run
 against this directory — employee evaluations would become readable by anyone
@@ -119,10 +160,12 @@ holding the URL. Every read passes through an authenticated route
 the owning SOP.
 
 For photo documentation, JPEG/PNG/WebP originals are preserved at up to 10 MB
-each, with 50 selections per upload batch. GD creates smaller private previews;
+each, with exactly one image per upload. GD creates smaller private previews;
 EXIF enables JPEG orientation correction. Without GD, previews use the original.
-After deploying this feature, run `php artisan migrate --force` to create the
-album and photo tables.
+For the gallery transition, use maintenance mode (`php artisan down`), update
+the code, run `php artisan migrate --force` and `php artisan optimize:clear`,
+then `php artisan up`. The migration preserves every existing image. Pair code
+and schema versions on rollback; new uploads survive the schema rollback.
 
 Moving to cloud storage means installing `league/flysystem-aws-s3-v3`, filling in
 the S3 credentials in `.env`, and setting `FILESYSTEM_DISK=s3`. No application

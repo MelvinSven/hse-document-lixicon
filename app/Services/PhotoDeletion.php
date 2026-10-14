@@ -13,7 +13,10 @@ class PhotoDeletion
     public function delete(Photo $photo): bool
     {
         return DB::transaction(function () use ($photo) {
-            PhotoAlbum::whereKey($photo->photo_album_id)->lockForUpdate()->firstOrFail();
+            // Retain the legacy parent lock for photos migrated from albums.
+            if ($photo->photo_album_id !== null) {
+                PhotoAlbum::whereKey($photo->photo_album_id)->lockForUpdate()->firstOrFail();
+            }
             $photo = Photo::whereKey($photo->id)->lockForUpdate()->first();
             if (! $photo) {
                 return true;

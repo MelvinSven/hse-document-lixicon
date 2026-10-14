@@ -40,9 +40,9 @@ class AppServiceProvider extends ServiceProvider
         // Managing users and roles, and reading the archive-wide activity log.
         Gate::define('administer', fn (User $user) => $user->isAdmin());
 
-        // Company-wide photo albums: Admin and HRD manage every album, while
+        // Company-wide photo gallery: Admin and HRD manage every image, while
         // every signed-in account reads. This follows the full-access shape,
         // independently of SOP grants; video writes remain Admin only.
-        Gate::define('manage-photo-albums', fn (User $user) => $user->hasFullAccess());
+        Gate::define('manage-photos', fn (User $user) => $user->hasFullAccess());
     }
 }

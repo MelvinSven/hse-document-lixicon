@@ -4,14 +4,14 @@
         <label for="name" class="block text-sm font-medium text-ink-800">Nama</label>
         <input id="name" name="name" type="text" required
                value="{{ old('name', $user?->name) }}" placeholder="Finance"
-               class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+               class="input bg-white mt-1 w-full">
     </div>
 
     <div>
         <label for="username" class="block text-sm font-medium text-ink-800">Nama Pengguna</label>
         <input id="username" name="username" type="text" required autocomplete="username"
                value="{{ old('username', $user?->username) }}" placeholder="finance"
-               class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+               class="input bg-white mt-1 w-full">
     </div>
 
     <div>
@@ -30,7 +30,7 @@
     <div>
         <label for="password" class="block text-sm font-medium text-ink-800">Kata Sandi</label>
         <input id="password" name="password" type="password" autocomplete="new-password" @required(! $user)
-               class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+               class="input bg-white mt-1 w-full">
         <p class="mt-1 text-xs text-ink-600">
             {{ $user ? 'Kosongkan untuk mempertahankan kata sandi saat ini.' : 'Minimal 8 karakter.' }}
         </p>
