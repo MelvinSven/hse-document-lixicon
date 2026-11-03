@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Form;
+use App\Models\FormTemplate;
 use App\Models\Sop;
+use App\Services\FormImport;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +31,40 @@ class FormController extends Controller
         ActivityLog::record('create', $form, "Membuat formulir {$form->codeWithRevision()} — {$form->form_name}");
 
         return redirect()->route('forms.show', $form)->with('status', 'Formulir dibuat.');
+    }
+
+    /**
+     * Impor Formulir: one blank per request, the form read off its filename
+     * (FormImport). One file per request for the reason records.store gives —
+     * a folder of 21 blanks is already past PHP's default max_file_uploads.
+     *
+     * Both rules apply: adding a form follows the SOP, issuing a blank is
+     * full access only (FormTemplatePolicy::create ignores the form, so an
+     * unsaved one stands in before anything is written).
+     */
+    public function import(Request $request, Sop $sop, FormImport $importer): JsonResponse
+    {
+        $this->authorize('create', [Form::class, $sop]);
+        $this->authorize('create', [FormTemplate::class, $sop->forms()->make()]);
+
+        $request->validate([
+            'template' => ['required', 'file', 'max:102400', 'mimes:'.implode(',', FormImport::EXTENSIONS)],
+        ], [
+            'template.mimes' => 'Formulir template harus berupa berkas Word, Excel, atau PDF (.doc, .docx, .xls, .xlsx, .pdf).',
+        ]);
+
+        $file = $request->file('template');
+        $filename = $file->getClientOriginalName();
+
+        if (! FormImport::parse($filename)) {
+            return response()->json(['errors' => ['template' => [
+                'Nama berkas tidak dikenali. Gunakan pola "F-XXX.01.Rev.0 - Nama Formulir.docx".',
+            ]]], 422);
+        }
+
+        $result = $importer->import($sop, $file, $filename);
+
+        return response()->json(['status' => $result['status'], 'message' => $result['message']]);
     }
 
     public function show(Request $request, Form $form): View

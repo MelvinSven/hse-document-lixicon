@@ -452,6 +452,53 @@ Alpine.data('documentDrop', fileDrop(
 ));
 
 /**
+ * Impor Formulir on sops/show: many blanks at once, each creating its form from
+ * its filename (App\Services\FormImport). Posted one per request, in order, so
+ * each file reports its own result. The page reloads when every file landed;
+ * a failure keeps the list on screen so it can be read.
+ */
+Alpine.data('formImport', ({ url, csrf }) => ({
+    busy: false,
+    results: [],
+
+    async upload(input) {
+        const files = [...input.files];
+        input.value = '';
+        this.busy = true;
+        this.results = files.map((file) => ({ name: file.name, status: 'waiting', message: '' }));
+
+        for (const [index, file] of files.entries()) {
+            const item = this.results[index];
+            const body = new FormData();
+            body.append('template', file);
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' },
+                    body,
+                    signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+                });
+                const data = await response.json().catch(() => ({}));
+                item.status = response.ok ? 'done' : 'error';
+                item.message = response.ok
+                    ? data.message
+                    : Object.values(data.errors ?? {}).flat().join(' ') || data.message || `Gagal (${response.status}).`;
+            } catch {
+                item.status = 'error';
+                item.message = 'Gagal terhubung ke server.';
+            }
+        }
+
+        this.busy = false;
+
+        if (this.results.every((result) => result.status === 'done')) {
+            window.location.reload();
+        }
+    },
+}));
+
+/**
  * Instant form and template finder on the master list.
  *
  * The rows are rendered by Blade and this only hides the ones that do not

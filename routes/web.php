@@ -34,6 +34,7 @@ Route::middleware('auth')->group(function () {
     // Forms are created within an SOP, then addressed directly.
     Route::get('/sops/{sop}/forms/create', [FormController::class, 'create'])->name('forms.create');
     Route::post('/sops/{sop}/forms', [FormController::class, 'store'])->name('forms.store');
+    Route::post('/sops/{sop}/forms/import', [FormController::class, 'import'])->name('forms.import');
     Route::get('/forms/{form}', [FormController::class, 'show'])->name('forms.show');
     Route::get('/forms/{form}/edit', [FormController::class, 'edit'])->name('forms.edit');
     Route::put('/forms/{form}', [FormController::class, 'update'])->name('forms.update');

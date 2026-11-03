@@ -140,8 +140,38 @@
          yet — which is exactly when it is most needed. --}}
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-sm font-semibold text-ink-900">{{ $forms->count() }} formulir</h2>
-        <a href="{{ route('forms.create', $sop) }}" class="rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Tambah Formulir</a>
+        <div class="flex items-center gap-2">
+            {{-- Many forms at once, each read off its blank's filename. Issues
+                 blanks, so full access only — FormController::import holds
+                 the rule; this keeps a button out of sight that would 403. --}}
+            @can('create', [App\Models\FormTemplate::class, $sop->forms()->make()])
+                <label x-data="formImport({ url: @js(route('forms.import', $sop)), csrf: @js(csrf_token()) })"
+                       title="Pilih beberapa formulir template bernama &quot;F-XXX.01.Rev.0 - Nama Formulir.docx&quot;"
+                       class="cursor-pointer rounded-md border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 transition hover:bg-ink-50"
+                       :class="busy && 'pointer-events-none opacity-60'">
+                    <input type="file" multiple class="sr-only"
+                           accept=".doc,.docx,.xls,.xlsx,.pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf"
+                           x-on:change="upload($event.target)">
+                    <span x-text="busy ? 'Mengimpor…' : 'Impor Formulir'">Impor Formulir</span>
+                    <template x-teleport="#form-import-results">
+                        <ul x-show="results.length" class="mb-4 space-y-1 rounded-lg border border-ink-200 bg-white p-3 text-xs">
+                            <template x-for="result in results">
+                                <li class="flex gap-2">
+                                    <span class="font-medium"
+                                          :class="{ 'text-ink-400': result.status === 'waiting', 'text-emerald-700': result.status === 'done', 'text-red-700': result.status === 'error' }"
+                                          x-text="{ waiting: 'Menunggu', done: 'OK', error: 'Gagal' }[result.status]"></span>
+                                    <span class="text-ink-800" x-text="result.name"></span>
+                                    <span class="text-ink-600" x-text="result.message"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                </label>
+            @endcan
+            <a href="{{ route('forms.create', $sop) }}" class="rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Tambah Formulir</a>
+        </div>
     </div>
+    <div id="form-import-results"></div>
 
     @if ($forms->isEmpty())
         @include('partials.empty', ['message' => 'SOP ini belum memiliki formulir.'])
