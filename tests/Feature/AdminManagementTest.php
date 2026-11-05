@@ -300,4 +300,60 @@ class AdminManagementTest extends TestCase
             ->get(route('admin.roles.edit', $this->admin->role))
             ->assertRedirect(route('admin.roles.index'));
     }
+
+    // ---- gallery access -------------------------------------------------
+
+    public function test_an_unconfigured_role_keeps_the_old_gallery_rules(): void
+    {
+        $member = $this->member([], 'finance');
+        $hrd = $this->fullAccessMember();
+
+        $this->assertTrue($member->can('video.view'));
+        $this->assertTrue($member->can('photo.view'));
+        $this->assertFalse($member->can('photo.create'));
+        $this->assertTrue($hrd->can('photo.delete'));
+        $this->assertFalse($hrd->can('video.create'));
+    }
+
+    public function test_the_editor_grants_each_gallery_verb_separately(): void
+    {
+        $member = $this->member([], 'finance');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.roles.edit', $member->role))
+            ->assertOk()
+            ->assertSee('value="video.create"', false);
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.roles.update', $member->role), ['media_access' => ['video.view', 'video.create']])
+            ->assertRedirect(route('admin.roles.index'));
+
+        $member = $member->fresh();
+        $this->actingAs($member)->get(route('videos.create'))->assertOk();
+        $this->actingAs($member)->get(route('photos.index'))->assertForbidden();
+        $this->assertFalse($member->can('video.delete'));
+    }
+
+    public function test_full_access_does_not_imply_gallery_access(): void
+    {
+        $hrd = $this->fullAccessMember();
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.roles.update', $hrd->role), ['media_access' => ['photo.view']])
+            ->assertRedirect(route('admin.roles.index'));
+
+        $hrd = $hrd->fresh();
+        $this->actingAs($hrd)->get(route('photos.create'))->assertForbidden();
+        $this->actingAs($hrd)->get(route('videos.index'))->assertForbidden();
+        $this->actingAs($hrd)->get(route('photos.index'))->assertOk()->assertDontSee(route('photos.create'));
+    }
+
+    public function test_an_unknown_gallery_ability_is_refused(): void
+    {
+        $member = $this->member([], 'finance');
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.roles.update', $member->role), ['media_access' => ['administer']])
+            ->assertSessionHasErrors('media_access.0');
+    }
 }

@@ -2,7 +2,7 @@
 
 @section('title', 'Peran')
 @section('heading', 'Peran')
-@section('subheading', 'SOP mana yang boleh dibuka, diunggahi, dan diubah tiap departemen.')
+@section('subheading', 'SOP mana yang boleh dibuka, diunggahi, dan diubah tiap departemen, serta akses galeri Video dan Foto.')
 
 @section('actions')
     <!-- <a href="{{ route('admin.users.index') }}" class="rounded-md border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 transition hover:bg-ink-50">Pengguna</a> -->
@@ -29,12 +29,12 @@
                         <td class="tnum px-3 py-2 text-right text-ink-600">{{ $role->users_count }}</td>
                         <td class="px-3 py-2">
                             <div class="flex items-center gap-1">
-                                @if ($role->has_full_access || $role->is_admin)
+                                @if ($role->is_admin)
                                     <span class="text-xs text-ink-400">Akses penuh</span>
                                 @else
                                     @include('partials.action-edit', [
                                         'url' => route('admin.roles.edit', $role),
-                                        'label' => 'Ubah akses SOP untuk '.$role->name,
+                                        'label' => 'Ubah akses untuk '.$role->name,
                                     ])
                                 @endif
                             </div>

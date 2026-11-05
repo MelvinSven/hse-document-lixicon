@@ -71,36 +71,28 @@ Route::middleware('auth')->group(function () {
     // The video gallery. Company videos live on YouTube; this holds the link
     // and the metadata the gallery is read by.
     //
-    // Watching is open to every signed-in account — a video is company-wide and
-    // hangs off no SOP grant. Filing one is Admin's alone, and that is
-    // can:administer rather than a policy on purpose: Gate::before hands every
-    // other ability to a full-access role, so a policy could not say
-    // "Admin, and nobody else". See VideoController's docblock.
-    Route::get('/videos', [VideoController::class, 'index'])->name('videos.index');
+    // Both galleries gate each verb separately, granted per role on the Peran
+    // screen (2026-11-04) — see Role::mediaAccess(). Gate::before excludes
+    // these abilities, so full access does not imply them.
+    Route::get('/videos', [VideoController::class, 'index'])->middleware('can:video.view')->name('videos.index');
+    Route::get('/videos/create', [VideoController::class, 'create'])->middleware('can:video.create')->name('videos.create');
+    Route::post('/videos', [VideoController::class, 'store'])->middleware('can:video.create')->name('videos.store');
+    Route::get('/videos/{video}/edit', [VideoController::class, 'edit'])->middleware('can:video.edit')->name('videos.edit');
+    Route::put('/videos/{video}', [VideoController::class, 'update'])->middleware('can:video.edit')->name('videos.update');
+    Route::delete('/videos/{video}', [VideoController::class, 'destroy'])->middleware('can:video.delete')->name('videos.destroy');
 
-    Route::middleware('can:administer')->group(function () {
-        Route::get('/videos/create', [VideoController::class, 'create'])->name('videos.create');
-        Route::post('/videos', [VideoController::class, 'store'])->name('videos.store');
-        Route::get('/videos/{video}/edit', [VideoController::class, 'edit'])->name('videos.edit');
-        Route::put('/videos/{video}', [VideoController::class, 'update'])->name('videos.update');
-        Route::delete('/videos/{video}', [VideoController::class, 'destroy'])->name('videos.destroy');
-    });
-
-    // Each gallery entry is one image; Admin/HRD manage, every account reads.
-    Route::middleware('can:manage-photos')->group(function () {
-        Route::get('/photos/create', [PhotoController::class, 'create'])->name('photos.create');
-        Route::post('/photos', [PhotoController::class, 'store'])->name('photos.store');
-        Route::get('/photos/{photo}/edit', [PhotoController::class, 'edit'])->name('photos.edit');
-        Route::put('/photos/{photo}', [PhotoController::class, 'update'])->name('photos.update');
-        Route::delete('/photos/{photo}', [PhotoController::class, 'destroy'])->name('photos.destroy');
-    });
-    Route::get('/photos', [PhotoController::class, 'index'])->name('photos.index');
+    Route::get('/photos/create', [PhotoController::class, 'create'])->middleware('can:photo.create')->name('photos.create');
+    Route::post('/photos', [PhotoController::class, 'store'])->middleware('can:photo.create')->name('photos.store');
+    Route::get('/photos/{photo}/edit', [PhotoController::class, 'edit'])->middleware('can:photo.edit')->name('photos.edit');
+    Route::put('/photos/{photo}', [PhotoController::class, 'update'])->middleware('can:photo.edit')->name('photos.update');
+    Route::delete('/photos/{photo}', [PhotoController::class, 'destroy'])->middleware('can:photo.delete')->name('photos.destroy');
+    Route::get('/photos', [PhotoController::class, 'index'])->middleware('can:photo.view')->name('photos.index');
     // Preserve old bookmarks without exposing album creation or management.
     Route::get('/photo-albums', fn () => redirect()->route('photos.index'));
     Route::get('/photo-albums/{path}', fn () => redirect()->route('photos.index'))->where('path', '.*');
-    Route::get('/photos/{photo}/view', [PhotoController::class, 'view'])->name('photos.view');
-    Route::get('/photos/{photo}/thumbnail', [PhotoController::class, 'thumbnail'])->name('photos.thumbnail');
-    Route::get('/photos/{photo}/download', [PhotoController::class, 'download'])->name('photos.download');
+    Route::get('/photos/{photo}/view', [PhotoController::class, 'view'])->middleware('can:photo.view')->name('photos.view');
+    Route::get('/photos/{photo}/thumbnail', [PhotoController::class, 'thumbnail'])->middleware('can:photo.view')->name('photos.thumbnail');
+    Route::get('/photos/{photo}/download', [PhotoController::class, 'download'])->middleware('can:photo.view')->name('photos.download');
 
     // The activity log. Admin only, gated in the controller rather than on the
     // route, as it was when this was a single invokable action.

@@ -150,12 +150,14 @@ one definition so the two screens cannot disagree about a term.
   question from the one asked. The Proyek options are built from the projects
   actually filed, so the list can never offer an empty answer, and both
   controls are `appends()`-ed onto the page links.
-- **Watching a video is open to every account; filing one is Admin's alone**,
-  and that is `can:administer` on the write routes rather than a `VideoPolicy`.
-  A policy could not express it: `Gate::before` hands every other ability to a
-  full-access role, so `create()` returning `isAdmin()` would still let HRD
-  upload. `administer` is the one ability that bypass excludes. Videos hang off
-  no SOP, so nothing here consults the grant matrix.
+- **Gallery access is per role, per verb** (2026-11-04): `video.view|create|
+  edit|delete` and `photo.*`, gates listed in `Role::MEDIA_ABILITIES`, ticked on
+  the Peran editor (`roles.media_access`, JSON). `Gate::before` excludes them
+  like `administer`, so full access does **not** imply them — HRD's editor opens
+  for these boxes alone. Admin always holds all eight. A `null` column means
+  "never configured" and answers with the old rules (`Role::mediaAccess()`):
+  everyone views, full access manages photos, only Admin files a video. Videos
+  and photos hang off no SOP, so nothing here consults the grant matrix.
 
 ## UI conventions
 

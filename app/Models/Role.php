@@ -15,13 +15,20 @@ class Role extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'is_admin', 'has_full_access'];
+    /** Every gallery ability a role can be granted, as gate names. */
+    public const MEDIA_ABILITIES = [
+        'video.view', 'video.create', 'video.edit', 'video.delete',
+        'photo.view', 'photo.create', 'photo.edit', 'photo.delete',
+    ];
+
+    protected $fillable = ['name', 'slug', 'is_admin', 'has_full_access', 'media_access'];
 
     protected function casts(): array
     {
         return [
             'is_admin' => 'boolean',
             'has_full_access' => 'boolean',
+            'media_access' => 'array',
         ];
     }
 
@@ -63,5 +70,25 @@ class Role extends Model
         foreach ($codes as $code) {
             $this->sopAccess()->firstOrCreate(['sop_code' => $code]);
         }
+    }
+
+    /**
+     * The gallery abilities this role holds. Admin holds all of them, always.
+     * A role whose column was never set answers with the pre-2026-11-04 rules:
+     * everyone watches and views, full access manages photos, nobody else
+     * files a video.
+     *
+     * @return array<int, string>
+     */
+    public function mediaAccess(): array
+    {
+        if ($this->is_admin) {
+            return self::MEDIA_ABILITIES;
+        }
+
+        return $this->media_access ?? array_merge(
+            ['video.view', 'photo.view'],
+            $this->has_full_access ? ['photo.create', 'photo.edit', 'photo.delete'] : [],
+        );
     }
 }

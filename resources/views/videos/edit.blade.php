@@ -28,18 +28,24 @@
 
             {{-- Submits the detached form below. Nothing is deleted on
                  YouTube — this archive never held the file. --}}
-            @include('partials.action-delete-button', [
-                'form' => 'video-delete',
-                'label' => 'Hapus video ini',
-            ])
+            @can('video.delete')
+                @include('partials.action-delete-button', [
+                    'form' => 'video-delete',
+                    'label' => 'Hapus video ini',
+                ])
+            @endcan
         </div>
 
-        <p class="text-xs text-ink-600">Menghapus hanya membuang entri di galeri; videonya tetap ada di YouTube.</p>
+        @can('video.delete')
+            <p class="text-xs text-ink-600">Menghapus hanya membuang entri di galeri; videonya tetap ada di YouTube.</p>
+        @endcan
     </form>
 
-    @include('partials.delete-form', [
-        'id' => 'video-delete',
-        'action' => route('videos.destroy', $video),
-        'confirm' => 'Hapus video ini dari galeri?',
-    ])
+    @can('video.delete')
+        @include('partials.delete-form', [
+            'id' => 'video-delete',
+            'action' => route('videos.destroy', $video),
+            'confirm' => 'Hapus video ini dari galeri?',
+        ])
+    @endcan
 @endsection

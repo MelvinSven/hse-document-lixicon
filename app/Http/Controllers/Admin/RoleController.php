@@ -9,6 +9,7 @@ use App\Models\Sop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -31,28 +32,41 @@ class RoleController extends Controller
 
     public function edit(Role $role): View|RedirectResponse
     {
-        if ($role->has_full_access || $role->is_admin) {
+        if ($role->is_admin) {
             return redirect()->route('admin.roles.index')
-                ->withErrors(['role' => "{$role->name} sudah menjangkau semua SOP. Tidak ada yang perlu diberikan."]);
+                ->withErrors(['role' => "{$role->name} sudah memiliki semua akses. Tidak ada yang perlu diberikan."]);
         }
 
         return view('admin.roles.edit', [
             'role' => $role,
-            'catalogue' => $this->catalogue(),
+            // A full-access role reaches every SOP already; only its gallery
+            // access is left to set.
+            'catalogue' => $role->has_full_access ? collect() : $this->catalogue(),
             'granted' => $role->sopCodes(),
+            'media' => $role->mediaAccess(),
         ]);
     }
 
     public function update(Request $request, Role $role): RedirectResponse
     {
-        if ($role->has_full_access || $role->is_admin) {
+        if ($role->is_admin) {
             return back()->withErrors(['role' => 'Akses penuh tidak dapat dipersempit.']);
         }
 
         $validated = $request->validate([
             'sop_codes' => ['array'],
             'sop_codes.*' => ['string', 'max:255'],
+            'media_access' => ['array'],
+            'media_access.*' => ['string', Rule::in(Role::MEDIA_ABILITIES)],
         ]);
+
+        $role->update(['media_access' => array_values(array_unique($validated['media_access'] ?? []))]);
+
+        if ($role->has_full_access) {
+            ActivityLog::record('edit', $role, "Set {$role->name} video and photo access");
+
+            return redirect()->route('admin.roles.index')->with('status', "Akses {$role->name} diperbarui.");
+        }
 
         $codes = $validated['sop_codes'] ?? [];
         $role->syncSopCodes($codes);

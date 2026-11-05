@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -30,7 +31,9 @@ class AppServiceProvider extends ServiceProvider
         // account manager and the activity log, which is the exact split this
         // was built to draw (2026-08-24).
         Gate::before(function (User $user, string $ability) {
-            if ($ability === 'administer') {
+            // Gallery abilities are granted per role on the Peran screen, so the
+            // bypass must not answer them either, or HRD could never be denied.
+            if ($ability === 'administer' || in_array($ability, Role::MEDIA_ABILITIES, true)) {
                 return null;
             }
 
@@ -40,9 +43,11 @@ class AppServiceProvider extends ServiceProvider
         // Managing users and roles, and reading the archive-wide activity log.
         Gate::define('administer', fn (User $user) => $user->isAdmin());
 
-        // Company-wide photo gallery: Admin and HRD manage every image, while
-        // every signed-in account reads. This follows the full-access shape,
-        // independently of SOP grants; video writes remain Admin only.
-        Gate::define('manage-photos', fn (User $user) => $user->hasFullAccess());
+        // Video and photo galleries: view/create/edit/delete per role, set on
+        // the Peran screen (2026-11-04). Independent of SOP grants.
+        foreach (Role::MEDIA_ABILITIES as $ability) {
+            // A user with no role keeps what every account had before: viewing.
+            Gate::define($ability, fn (User $user) => in_array($ability, $user->role?->mediaAccess() ?? ['video.view', 'photo.view'], true));
+        }
     }
 }

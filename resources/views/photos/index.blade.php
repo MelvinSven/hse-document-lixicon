@@ -3,7 +3,7 @@
 @section('heading', 'Dokumentasi Foto')
 @section('subheading', $asked ? $photos->total().' dari '.$total.' foto' : $total.' foto')
 @section('actions')
-    @can('manage-photos')
+    @can('photo.create')
         <a href="{{ route('photos.create') }}" class="rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Unggah Foto</a>
     @endcan
 @endsection
@@ -55,12 +55,16 @@
                                     'blank' => true, 'click' => 'open('.$loop->index.', $event)',
                                 ])
                                 @include('partials.action-download', ['url' => route('photos.download', $photo), 'label' => 'Unduh '.$photo->title])
-                                @can('manage-photos')
+                                @canany(['photo.edit', 'photo.delete'])
                                     <span class="ml-auto flex gap-1">
-                                        @include('partials.action-edit', ['url' => route('photos.edit', $photo), 'label' => 'Ubah foto '.$photo->title])
-                                        @include('partials.action-delete', ['action' => route('photos.destroy', $photo), 'confirm' => 'Hapus foto ini secara permanen?', 'label' => 'Hapus foto '.$photo->title])
+                                        @can('photo.edit')
+                                            @include('partials.action-edit', ['url' => route('photos.edit', $photo), 'label' => 'Ubah foto '.$photo->title])
+                                        @endcan
+                                        @can('photo.delete')
+                                            @include('partials.action-delete', ['action' => route('photos.destroy', $photo), 'confirm' => 'Hapus foto ini secara permanen?', 'label' => 'Hapus foto '.$photo->title])
+                                        @endcan
                                     </span>
-                                @endcan
+                                @endcanany
                             </div>
                         </figcaption>
                     </figure>

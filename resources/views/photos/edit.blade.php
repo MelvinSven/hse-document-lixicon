@@ -16,11 +16,15 @@
         <div class="flex flex-wrap items-center gap-2 pt-2">
             <button type="submit" class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Simpan perubahan</button>
             <a href="{{ route('photos.index') }}" class="rounded-md border border-ink-200 px-4 py-2 text-sm text-ink-800 hover:bg-ink-50">Batal</a>
-            @include('partials.action-delete-button', ['form' => 'photo-delete', 'label' => 'Hapus foto ini'])
+            @can('photo.delete')
+                @include('partials.action-delete-button', ['form' => 'photo-delete', 'label' => 'Hapus foto ini'])
+            @endcan
         </div>
     </form>
-    @include('partials.delete-form', [
-        'id' => 'photo-delete', 'action' => route('photos.destroy', $photo),
-        'confirm' => 'Hapus foto ini secara permanen?',
-    ])
+    @can('photo.delete')
+        @include('partials.delete-form', [
+            'id' => 'photo-delete', 'action' => route('photos.destroy', $photo),
+            'confirm' => 'Hapus foto ini secara permanen?',
+        ])
+    @endcan
 @endsection

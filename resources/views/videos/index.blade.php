@@ -8,10 +8,9 @@
 @section('subheading', $asked ? $videos->total().' dari '.$total.' video' : $total.' video')
 
 @section('actions')
-    {{-- Admin only, and the route says so too. This just keeps a button off the
-         page that would 403 anyway — the same rule the navigation bar follows
-         for Aktivitas, Pengguna and Peran. --}}
-    @can('administer')
+    {{-- The route says so too. This just keeps a button off the page that
+         would 403 anyway. --}}
+    @can('video.create')
         <a href="{{ route('videos.create') }}" class="rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-dark">Tambah Video</a>
     @endcan
 @endsection
@@ -145,22 +144,26 @@
                                 Layar Penuh
                             </button>
 
-                            @can('administer')
+                            @canany(['video.edit', 'video.delete'])
                                 {{-- Ubah beside Hapus, in the order the rest of
                                      the archive puts them: the correction
                                      before the removal. --}}
                                 <span class="ml-auto flex items-center gap-1">
-                                    @include('partials.action-edit', [
-                                        'url' => route('videos.edit', $video),
-                                        'label' => 'Ubah '.$video->title,
-                                    ])
-                                    @include('partials.action-delete', [
-                                        'action' => route('videos.destroy', $video),
-                                        'confirm' => 'Hapus video ini dari galeri?',
-                                        'label' => 'Hapus '.$video->title,
-                                    ])
+                                    @can('video.edit')
+                                        @include('partials.action-edit', [
+                                            'url' => route('videos.edit', $video),
+                                            'label' => 'Ubah '.$video->title,
+                                        ])
+                                    @endcan
+                                    @can('video.delete')
+                                        @include('partials.action-delete', [
+                                            'action' => route('videos.destroy', $video),
+                                            'confirm' => 'Hapus video ini dari galeri?',
+                                            'label' => 'Hapus '.$video->title,
+                                        ])
+                                    @endcan
                                 </span>
-                            @endcan
+                            @endcanany
                         </div>
                     </div>
                 </article>

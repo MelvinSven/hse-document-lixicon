@@ -14,13 +14,9 @@ use Illuminate\View\View;
 /**
  * The video gallery.
  *
- * Reading it is open to every signed-in account; filing one is Admin's alone.
- * That split is enforced on the routes with can:administer, not with a policy,
- * and deliberately so: Gate::before hands every ability to a full-access role,
- * so a VideoPolicy::create returning isAdmin() would still let HRD upload. The
- * 'administer' gate is the one ability that bypass excludes — see
- * AppServiceProvider — which makes it the only way to say "Admin, and nobody
- * else" in this application.
+ * Each verb is gated on its route (can:video.view|create|edit|delete), granted
+ * per role on the Peran screen — see Role::mediaAccess(). Gate::before excludes
+ * those abilities, so full access does not imply them.
  */
 class VideoController extends Controller
 {

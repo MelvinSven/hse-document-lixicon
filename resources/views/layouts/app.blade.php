@@ -48,9 +48,15 @@
         'dashboard' => ['Dashboard', 'home'],
         'sops.index' => ['Master List', 'sop'],
         'records.index' => ['Unggahan', 'record'],
-        'videos.index' => ['Video', 'video'],
-        'photos.index' => ['Foto', 'photo'],
     ];
+
+    if (auth()->user()?->can('video.view')) {
+        $nav['videos.index'] = ['Video', 'video'];
+    }
+
+    if (auth()->user()?->can('photo.view')) {
+        $nav['photos.index'] = ['Foto', 'photo'];
+    }
 
     if (auth()->user()?->isAdmin()) {
         $nav += [

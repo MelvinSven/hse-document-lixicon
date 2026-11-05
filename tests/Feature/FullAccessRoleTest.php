@@ -133,13 +133,24 @@ class FullAccessRoleTest extends TestCase
             ->assertDontSee(route('activity'));
     }
 
-    public function test_its_own_grants_cannot_be_narrowed_by_an_admin(): void
+    public function test_its_sop_grants_cannot_be_narrowed_by_an_admin(): void
     {
         $user = $this->fullAccessMember();
+        Sop::factory()->create(['sop_code' => 'SOP-HSE-01']);
 
+        // The editor opens for the gallery boxes only; no SOP list is offered.
         $this->actingAs($this->admin())
             ->get(route('admin.roles.edit', $user->role))
-            ->assertRedirect(route('admin.roles.index'))
-            ->assertSessionHasErrors('role');
+            ->assertOk()
+            ->assertSee('Akses Video dan Foto')
+            ->assertDontSee('SOP-HSE-01');
+
+        // And a posted SOP list is ignored rather than narrowing it.
+        $this->actingAs($this->admin())
+            ->put(route('admin.roles.update', $user->role), ['sop_codes' => ['SOP-HSE-01']])
+            ->assertRedirect(route('admin.roles.index'));
+
+        $this->assertSame([], $user->role->fresh()->sopCodes());
+        $this->assertTrue($user->fresh()->hasFullAccess());
     }
 }
