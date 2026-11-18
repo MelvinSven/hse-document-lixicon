@@ -21,7 +21,8 @@
     <title>TBM {{ $tbm->nomor_tbm }} — PT Lixicon Indonesia</title>
     <style>
         @page { size: A4 portrait; margin: 10mm; }
-        * { box-sizing: border-box; }
+        /* Browsers drop backgrounds when printing by default; keep the blue header fill. */
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         body { margin: 0; background: #e5e7eb; color: #000; font-family: "Times New Roman", Times, serif; }
         .toolbar { display: flex; justify-content: flex-end; gap: 8px; max-width: 210mm; margin: 16px auto; padding: 0 8px; }
         .toolbar button { font: 600 14px system-ui, sans-serif; background: #1f4e9c; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
@@ -42,24 +43,24 @@
         .head .title { text-align: center; font-weight: bold; padding-top: 1.5mm; }
         .head .title .big { font-size: 16pt; line-height: 1.25; }
         .head .title .addr { font-size: 12pt; line-height: 1.25; }
-        .meta { display: grid; grid-template-columns: 29mm 1.6fr 21mm 1fr; margin-top: 2mm; border-top: 2px solid #000; font-size: 12pt; font-weight: bold; text-align: center; }
+        .meta { display: grid; grid-template-columns: 29mm 1.6fr 21mm 1fr; margin-top: 2mm; border-top: 2px solid #000; font-size: 10pt; font-weight: bold; text-align: center; }
         .meta div { padding: .5mm 1mm; border-left: 2px solid #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .meta div:nth-child(4n+1) { border-left: 0; }
         .meta div:nth-child(-n+4) { border-bottom: 1px solid #000; }
 
-        .report-title { margin: 6mm 0 5mm; text-align: center; font-size: 18pt; font-weight: bold; }
-        .section { display: grid; grid-template-columns: 10mm 1fr; margin-top: 4mm; font-size: 16pt; font-weight: bold; }
+        .report-title { margin: 6mm 0 5mm; text-align: center; font-size: 16pt; font-weight: bold; text-decoration: underline;}
+        .section { display: grid; grid-template-columns: 10mm 1fr; margin-top: 4mm; font-size: 13pt; font-weight: bold; }
         .section .num { text-align: center; }
         .fields { display: grid; grid-template-columns: 30mm 6mm 1fr; row-gap: 1.5mm; margin: 0; }
-        .fields dt { font-size: 16pt; font-weight: bold; }
-        .fields dd { margin: 0; font-size: 14pt; font-weight: normal; overflow-wrap: anywhere; }
-        .fields dd.date { font-size: 16pt; font-weight: bold; }
-        .topics { margin: 2mm 0 0 10mm; padding: 0; list-style: none; font-size: 14pt; }
+        .fields dt { font-size: 13pt; font-weight: bold; }
+        .fields dd { margin: 0; font-size: 11pt; font-weight: normal; overflow-wrap: anywhere; }
+        .fields dd.date { font-size: 13pt; font-weight: bold; }
+        .topics { margin: 2mm 0 0 10mm; padding: 0; list-style: none; font-size: 11pt; }
         .topics li { display: grid; grid-template-columns: 10mm 1fr; margin-bottom: 2.5mm; }
         .topics li span:first-child { text-align: center; }
         .topics li span:last-child { white-space: pre-line; overflow-wrap: anywhere; }
 
-        .manpower { width: calc(100% - 4mm); margin: 3mm 0 0 4mm; border-collapse: collapse; font-size: 14pt; }
+        .manpower { width: calc(100% - 4mm); margin: 3mm 0 0 4mm; border-collapse: collapse; font-size: 11pt; }
         .manpower td { padding: .8mm 0; vertical-align: top; }
         .manpower .letter { width: 8mm; text-align: right; padding-right: 2mm; }
         .manpower .no { width: 10mm; text-align: center; }
@@ -72,14 +73,14 @@
         .docs { width: 100%; margin-top: 3mm; border-collapse: collapse; }
         .docs th, .docs td { border: 1px solid #000; }
         .docs th { background: #b4c6e7; padding: 1mm; font-weight: bold; }
-        .docs th:first-child { font-size: 16pt; }
-        .docs th:last-child { width: 38mm; font-size: 14pt; }
+        .docs th:first-child { font-size: 14pt; }
+        .docs th:last-child { width: 38mm; font-size: 13pt; }
         .docs .photo { height: 68mm; padding: 1mm; text-align: center; }
         .docs .photo img { max-width: 100%; height: 66mm; object-fit: contain; }
-        .docs .remark { text-align: center; vertical-align: middle; font-size: 14pt; font-weight: bold; overflow-wrap: anywhere; padding: 1mm; }
+        .docs .remark { text-align: center; vertical-align: middle; font-size: 12pt; font-weight: bold; overflow-wrap: anywhere; padding: 1mm; }
         .docs tbody { break-inside: avoid; }
-        .empty { margin: 3mm 0 0 10mm; font-size: 14pt; font-style: italic; }
-    </style>
+        .empty { margin: 3mm 0 0 10mm; font-size: 11pt; font-style: italic; }
+    </style> 
 </head>
 <body>
     <div class="toolbar"><button type="button" onclick="window.print()">Cetak</button></div>
@@ -93,17 +94,18 @@
                         <div class="title">
                             <div class="big">FORM TOOL BOX MEETING</div>
                             <div class="big">PT. LIXICON INDONESIA</div>
-                            <div class="addr">Komplek Lhytec Industrial Park, Blok A. No. 2, Batam,</div>
+                            <div class="addr">Komplek Lytech Industrial Park, Blok A. No. 2, Batam,</div>
                             <div class="addr">Kepulauan Riau, 29431, Phone : (0778) 480 8800;480 8000</div>
                         </div>
                         <div class="meta">
-                            <div>No.Dokumen</div><div>{{ $tbm->nomor_dokumen }}</div><div>Revision</div><div>{{ $revision }}</div>
-                            <div>No.TBM</div><div>{{ $tbm->nomor_tbm }}</div><div>Page</div><div>{{ $page }}/{{ $pageCount }}</div>
+                            <div>No. Dokumen</div><div>{{ $tbm->nomor_dokumen }}</div><div>Revision</div><div>{{ $revision }}</div>
+                            <div>No. TBM</div><div>{{ $tbm->nomor_tbm }}</div><div>Page</div><div>{{ $page }}/{{ $pageCount }}</div>
                         </div>
                     </div>
                     <div class="stamp">
                         @if ($tbm->partner_logo_path)
                             <img src="{{ route('tbm.logo', $tbm) }}" alt="Logo perusahaan mitra">
+                            
                         @else
                             <img src="{{ asset('lixicon-logo.png') }}" alt="Lixicon">
                         @endif
@@ -166,7 +168,7 @@
                 <table class="docs">
                     @foreach ($photoPages[$page - 2] as $photo)
                         <tbody>
-                            <tr><th>DOCUMENTATION</th><th>LOKASI</th></tr>
+                            <tr><th>DOKUMENTASI</th><th>KETERANGAN</th></tr>
                             <tr>
                                 <td class="photo"><img src="{{ route('tbm.photos.view', $photo) }}" alt="{{ $photo->kategori }}"></td>
                                 <td class="remark">{{ $photo->kategori }}</td>
