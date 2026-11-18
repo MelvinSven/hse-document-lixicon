@@ -48,6 +48,21 @@
                 <label for="cuaca" class="{{ $label }}">Cuaca</label>
                 <input id="cuaca" name="cuaca" required maxlength="255" value="{{ $tbm?->cuaca }}" placeholder="Cerah" class="{{ $field }}">
             </div>
+            {{-- Sent with the report itself: one small image, not a batch. --}}
+            <div class="sm:col-span-2">
+                <label for="partner_logo" class="{{ $label }}">Logo perusahaan mitra <span class="font-normal text-ink-600">(opsional)</span></label>
+                <p id="partner-logo-help" class="mt-1 text-sm text-ink-600">Dicetak di kotak kanan kop laporan. JPG atau PNG, maksimal 5 MB.</p>
+                <div class="mt-2 flex flex-wrap items-center gap-4">
+                    @if ($tbm?->partner_logo_path)
+                        <img src="{{ route('tbm.logo', $tbm) }}" alt="Logo perusahaan mitra saat ini" class="h-14 w-auto max-w-40 rounded border border-ink-200 bg-white object-contain p-1">
+                        <label class="flex items-center gap-2 text-sm text-ink-800">
+                            <input type="checkbox" name="remove_partner_logo" value="1" class="input"> Hapus logo
+                        </label>
+                    @endif
+                    <input id="partner_logo" name="partner_logo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-describedby="partner-logo-help"
+                           class="input bg-white file:mr-3 file:cursor-pointer file:rounded-sm file:bg-ink-100 file:px-3">
+                </div>
+            </div>
         </div>
     </section>
 

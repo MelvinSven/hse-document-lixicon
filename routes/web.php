@@ -101,6 +101,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:tbm')->group(function () {
         Route::resource('tbm', TbmController::class);
         Route::get('/tbm/{tbm}/print', [TbmController::class, 'print'])->name('tbm.print');
+        Route::get('/tbm/{tbm}/logo', [TbmController::class, 'logo'])->name('tbm.logo');
         // Photos post one file per request, after the report itself is saved.
         Route::post('/tbm/{tbm}/photos', [TbmPhotoController::class, 'store'])->name('tbm.photos.store');
         Route::put('/tbm-photos/{photo}', [TbmPhotoController::class, 'update'])->name('tbm.photos.update');

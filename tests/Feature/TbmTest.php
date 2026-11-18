@@ -182,7 +182,7 @@ class TbmTest extends TestCase
         $this->get(route('tbm.photos.download', $photo))->assertDownload('depan.jpg');
         $this->get(route('tbm.show', $tbm))->assertSee('Tampak Depan')->assertSee(route('tbm.photos.thumbnail', $photo), false);
         $this->get(route('tbm.create'))->assertSee('Tampak Depan');
-        $this->get(route('tbm.print', $tbm))->assertSeeInOrder(['1/2', '2/2', 'Documentation Report', 'DOCUMENTATION', 'REMAKS', route('tbm.photos.view', $photo), 'Tampak Depan']);
+        $this->get(route('tbm.print', $tbm))->assertSeeInOrder(['1/2', '2/2', 'Documentation Report', 'DOCUMENTATION', 'LOKASI', route('tbm.photos.view', $photo), 'Tampak Depan']);
 
         $this->put(route('tbm.photos.update', $photo), ['kategori' => 'Absensi'])->assertRedirect(route('tbm.edit', $tbm));
         $this->assertSame('Absensi', $photo->fresh()->kategori);
@@ -215,6 +215,42 @@ class TbmTest extends TestCase
         $this->actingAs($this->tbmMember())->get(route('tbm.create'))
             ->assertSee('Proyek Galeri')->assertDontSee('Proyek Rahasia');
         $this->actingAs($this->admin())->get(route('tbm.create'))->assertSee('Proyek Rahasia');
+    }
+
+    public function test_another_companys_logo_is_optional_private_and_fills_the_print_header(): void
+    {
+        $this->actingAs($this->tbmMember());
+        $tbm = Tbm::find($this->postJson(route('tbm.store'), $this->payload())->assertCreated()->json('id'));
+        $this->assertNull($tbm->partner_logo_path);
+        $this->get(route('tbm.logo', $tbm))->assertNotFound();
+        $this->get(route('tbm.print', $tbm))->assertDontSee(route('tbm.logo', $tbm), false);
+
+        $first = UploadedFile::fake()->image('klien.png', 400, 200);
+        $this->post(route('tbm.update', $tbm), $this->payload() + ['_method' => 'PUT', 'partner_logo' => $first], ['Accept' => 'application/json'])->assertOk();
+        $path = $tbm->fresh()->partner_logo_path;
+        Storage::disk('local')->assertExists($path);
+        $this->get(route('tbm.logo', $tbm))->assertOk()->assertHeader('Content-Type', 'image/png')->assertStreamedContent($first->getContent());
+        $this->get(route('tbm.print', $tbm))->assertSee(route('tbm.logo', $tbm), false);
+        $this->get(route('tbm.show', $tbm))->assertSee(route('tbm.logo', $tbm), false);
+        $this->get(route('tbm.edit', $tbm))->assertSee(route('tbm.logo', $tbm), false)->assertSee('name="remove_partner_logo"', false);
+
+        // A save without a file keeps it; a new file replaces it; the checkbox removes it.
+        $this->putJson(route('tbm.update', $tbm), $this->payload())->assertOk();
+        $this->assertSame($path, $tbm->fresh()->partner_logo_path);
+        $this->post(route('tbm.update', $tbm), $this->payload() + ['_method' => 'PUT', 'partner_logo' => UploadedFile::fake()->image('baru.jpg')], ['Accept' => 'application/json'])->assertOk();
+        Storage::disk('local')->assertMissing($path);
+        $path = $tbm->fresh()->partner_logo_path;
+        $this->putJson(route('tbm.update', $tbm), $this->payload() + ['remove_partner_logo' => '1'])->assertOk();
+        Storage::disk('local')->assertMissing($path);
+        $this->assertNull($tbm->fresh()->partner_logo_path);
+
+        $this->postJson(route('tbm.store'), $this->payload() + ['partner_logo' => UploadedFile::fake()->image('a.webp')])->assertJsonValidationErrors('partner_logo');
+
+        $this->post(route('tbm.update', $tbm), $this->payload() + ['_method' => 'PUT', 'partner_logo' => UploadedFile::fake()->image('c.png')], ['Accept' => 'application/json']);
+        $path = $tbm->fresh()->partner_logo_path;
+        $this->actingAs($this->member())->get(route('tbm.logo', $tbm))->assertForbidden();
+        $this->actingAs($this->tbmMember())->delete(route('tbm.destroy', $tbm));
+        Storage::disk('local')->assertMissing($path);
     }
 
     public function test_deleting_a_photo_or_a_report_removes_files_and_rows(): void

@@ -12,7 +12,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * Toolbox Meeting Reports. Every route is behind can:tbm, and a granted role
@@ -52,8 +55,10 @@ class TbmController extends Controller
 
     public function store(Request $request): JsonResponse|RedirectResponse
     {
-        $tbm = DB::transaction(function () use ($request) {
-            $tbm = Tbm::create($this->validated($request) + ['created_by' => $request->user()->id]);
+        $data = $this->validated($request);
+        $tbm = DB::transaction(function () use ($request, $data) {
+            $tbm = Tbm::create($data + ['created_by' => $request->user()->id]);
+            $this->savePartnerLogo($request, $tbm);
             ActivityLog::record('upload', $tbm, "Membuat laporan TBM \"{$tbm->nomor_tbm}\"");
 
             return $tbm;
@@ -80,8 +85,9 @@ class TbmController extends Controller
     public function update(Request $request, Tbm $tbm): JsonResponse|RedirectResponse
     {
         $data = $this->validated($request);
-        DB::transaction(function () use ($tbm, $data) {
+        DB::transaction(function () use ($request, $tbm, $data) {
             $tbm->update($data);
+            $this->savePartnerLogo($request, $tbm);
             ActivityLog::record('edit', $tbm, "Mengubah laporan TBM \"{$tbm->nomor_tbm}\"");
         });
 
@@ -97,9 +103,54 @@ class TbmController extends Controller
                 return redirect()->route('tbm.show', $tbm)->withErrors('Laporan TBM gagal dihapus. Silakan coba lagi.');
             }
         }
+        if ($tbm->partner_logo_path && ! Storage::disk('local')->delete($tbm->partner_logo_path)) {
+            return redirect()->route('tbm.show', $tbm)->withErrors('Laporan TBM gagal dihapus. Silakan coba lagi.');
+        }
         $tbm->delete();
 
         return redirect()->route('tbm.index')->with('status', 'Laporan TBM dihapus.');
+    }
+
+    /** The other company's logo, for the print header's right-hand box. */
+    public function logo(Tbm $tbm): StreamedResponse
+    {
+        abort_unless($tbm->partner_logo_path && Storage::disk('local')->exists($tbm->partner_logo_path), 404);
+
+        return Storage::disk('local')->response($tbm->partner_logo_path, 'logo', [
+            'Content-Type' => $tbm->partner_logo_mime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
+     * A new file replaces the logo, the checkbox removes it, neither keeps it.
+     * The old file goes only once the row no longer points at it; a failed
+     * row write takes the new file back out.
+     */
+    private function savePartnerLogo(Request $request, Tbm $tbm): void
+    {
+        $old = $tbm->partner_logo_path;
+        $file = $request->file('partner_logo');
+
+        if ($file) {
+            $path = $file->store('tbm/'.$tbm->id, 'local');
+            abort_unless($path, 500, 'Logo gagal disimpan. Silakan coba lagi.');
+            try {
+                $tbm->update(['partner_logo_path' => $path, 'partner_logo_mime' => $file->getMimeType()]);
+            } catch (Throwable $error) {
+                Storage::disk('local')->delete($path);
+                throw $error;
+            }
+        } elseif ($request->boolean('remove_partner_logo')) {
+            $tbm->update(['partner_logo_path' => null, 'partner_logo_mime' => null]);
+        } else {
+            return;
+        }
+
+        if ($old) {
+            Storage::disk('local')->delete($old);
+        }
     }
 
     private function saved(Request $request, Tbm $tbm, string $message, int $status): JsonResponse|RedirectResponse
@@ -136,10 +187,14 @@ class TbmController extends Controller
             'groups.*.rows' => ['required', 'array', 'min:1'],
             'groups.*.rows.*.jabatan' => ['required', 'string', 'max:255'],
             'groups.*.rows.*.jumlah' => ['required', 'integer', 'min:1', 'max:100000'],
+            'partner_logo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png', 'mimetypes:image/jpeg,image/png', 'max:5120'],
+            'remove_partner_logo' => ['nullable', 'boolean'],
         ], [
             'materi.required' => 'Isi minimal satu materi penyampaian.',
             'groups.required' => 'Isi minimal satu kelompok tenaga kerja.',
             'groups.*.rows.required' => 'Setiap kelompok perlu minimal satu baris tenaga kerja.',
+            'partner_logo.max' => 'Ukuran logo maksimal 5 MB.',
+            'partner_logo.*' => 'Logo harus berupa gambar JPG atau PNG.',
         ], [
             'nomor_dokumen' => 'Nomor Dokumen', 'nomor_tbm' => 'Nomor TBM', 'proyek' => 'Nama Proyek',
             'tanggal' => 'Tanggal TBM', 'lokasi' => 'Lokasi TBM', 'cuaca' => 'Cuaca',
@@ -156,7 +211,7 @@ class TbmController extends Controller
                 'jabatan' => $row['jabatan'], 'jumlah' => (int) $row['jumlah'],
             ])->values()->all(),
         ])->values()->all();
-        unset($data['groups']);
+        unset($data['groups'], $data['partner_logo'], $data['remove_partner_logo']);
 
         return $data;
     }

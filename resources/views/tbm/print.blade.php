@@ -34,10 +34,11 @@
         }
 
         /* The boxed header: logo | name and address | blank box, medium rules. */
-        .head { display: grid; grid-template-columns: 32mm 1fr 22mm; border: 2px solid #000; }
+        .head { display: grid; grid-template-columns: 32mm 1fr 32mm; border: 2px solid #000; }
         .head .logo { display: flex; align-items: center; justify-content: center; border-right: 2px solid #000; padding: 2mm; }
         .head .logo img { height: 26mm; width: auto; }
-        .head .stamp { border-left: 2px solid #000; }
+        .head .stamp { display: flex; align-items: center; justify-content: center; padding: 2mm; border-left: 2px solid #000; }
+        .head .stamp img { height: 26mm; width: auto; max-width: 100%; object-fit: contain; }
         .head .title { text-align: center; font-weight: bold; padding-top: 1.5mm; }
         .head .title .big { font-size: 16pt; line-height: 1.25; }
         .head .title .addr { font-size: 12pt; line-height: 1.25; }
@@ -100,7 +101,13 @@
                             <div>No.TBM</div><div>{{ $tbm->nomor_tbm }}</div><div>Page</div><div>{{ $page }}/{{ $pageCount }}</div>
                         </div>
                     </div>
-                    <div class="stamp"></div>
+                    <div class="stamp">
+                        @if ($tbm->partner_logo_path)
+                            <img src="{{ route('tbm.logo', $tbm) }}" alt="Logo perusahaan mitra">
+                        @else
+                            <img src="{{ asset('lixicon-logo.png') }}" alt="Lixicon">
+                        @endif
+                    </div>
                 </div>
             </header>
 
@@ -159,7 +166,7 @@
                 <table class="docs">
                     @foreach ($photoPages[$page - 2] as $photo)
                         <tbody>
-                            <tr><th>DOCUMENTATION</th><th>REMAKS</th></tr>
+                            <tr><th>DOCUMENTATION</th><th>LOKASI</th></tr>
                             <tr>
                                 <td class="photo"><img src="{{ route('tbm.photos.view', $photo) }}" alt="{{ $photo->kategori }}"></td>
                                 <td class="remark">{{ $photo->kategori }}</td>

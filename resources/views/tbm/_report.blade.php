@@ -1,6 +1,12 @@
 {{-- The report body, read the same on screen and on paper. Expects: $tbm.
      Photos are left to the caller: the screen opens them in the viewer, the
      print view lays them out on the page. --}}
+@if ($tbm->partner_logo_path)
+    <div class="mb-4 flex items-center gap-3 text-sm text-ink-600">
+        <img src="{{ route('tbm.logo', $tbm) }}" alt="Logo perusahaan mitra" class="h-12 w-auto max-w-40 rounded border border-ink-200 bg-white object-contain p-1">
+        <span>Logo perusahaan mitra</span>
+    </div>
+@endif
 <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
     @foreach ([
         'Nomor Dokumen' => $tbm->nomor_dokumen,

@@ -16,7 +16,7 @@ class Tbm extends Model
 {
     protected $fillable = [
         'nomor_dokumen', 'nomor_tbm', 'proyek', 'tanggal', 'lokasi', 'cuaca',
-        'materi', 'manpower', 'created_by',
+        'materi', 'manpower', 'partner_logo_path', 'partner_logo_mime', 'created_by',
     ];
 
     protected function casts(): array
