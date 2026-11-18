@@ -169,8 +169,11 @@ one definition so the two screens cannot disagree about a term.
   it. The form (`tbmForm`, `resources/js/tbm.js`) saves the report as JSON once,
   then posts each photo to `tbm.photos.store` on its own; a retry resends only
   the photos. TBM photos (`tbm_photos`) are private, JPG/PNG up to 50 MB, and
-  never appear in the gallery. The print view is a plain layout until the
-  company's Excel template is matched.
+  never appear in the gallery. `tbm/print` copies the company's Excel form
+  (F-COMM-01.03.Rev.0): Times New Roman, the boxed header on every sheet, the
+  form's English labels, three photos per documentation sheet. It carries its
+  own CSS in mm/pt rather than Tailwind, so it needs no build and does not
+  move when the app's styles do.
 
 ## UI conventions
 

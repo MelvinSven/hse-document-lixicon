@@ -111,7 +111,12 @@ class TbmTest extends TestCase
             ->assertSee('Laporan TBM disimpan.')
             ->assertSeeInOrder(['TBM-007', 'Gedung A', 'Lantai 3', 'Cerah berawan', 'Penggunaan APD', 'Bekerja di ketinggian'])
             ->assertSeeInOrder(['PT Lixicon', 'Supervisor', '2', 'Helper', '5', '7', 'Subkon B', 'Welder', '4', 'Total tenaga kerja', '11']);
-        $this->get(route('tbm.print', $tbm))->assertOk()->assertSee('TBM-007')->assertSee('11');
+        // The Excel form's layout: one report sheet, revision read off the document number.
+        $this->get(route('tbm.print', $tbm))->assertOk()
+            ->assertSeeInOrder(['FORM TOOL BOX MEETING', 'No.Dokumen', 'F-COMM-01.03.Rev.0', 'Revision', '0', 'No.TBM', 'TBM-007', 'Page', '1/1'])
+            ->assertSeeInOrder(['REPORT TOOL BOX MEETING', 'Tuesday, 10 November 2026', 'Lantai 3', 'Cerah berawan', 'Toolbox Topic:', '1.', 'Penggunaan APD'])
+            ->assertSeeInOrder(['A.', 'PT Lixicon', '7', 'MP', '1.', 'Supervisor', '2', 'B.', 'Subkon B', 'Total Man Power', '11'])
+            ->assertSee('No documentation attached.');
     }
 
     public function test_a_report_needs_its_header_one_materi_and_a_group_with_a_row(): void
@@ -177,6 +182,7 @@ class TbmTest extends TestCase
         $this->get(route('tbm.photos.download', $photo))->assertDownload('depan.jpg');
         $this->get(route('tbm.show', $tbm))->assertSee('Tampak Depan')->assertSee(route('tbm.photos.thumbnail', $photo), false);
         $this->get(route('tbm.create'))->assertSee('Tampak Depan');
+        $this->get(route('tbm.print', $tbm))->assertSeeInOrder(['1/2', '2/2', 'Documentation Report', 'DOCUMENTATION', 'REMAKS', route('tbm.photos.view', $photo), 'Tampak Depan']);
 
         $this->put(route('tbm.photos.update', $photo), ['kategori' => 'Absensi'])->assertRedirect(route('tbm.edit', $tbm));
         $this->assertSame('Absensi', $photo->fresh()->kategori);
