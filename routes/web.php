@@ -12,6 +12,8 @@ use App\Http\Controllers\RecordController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SopController;
 use App\Http\Controllers\SopDocumentController;
+use App\Http\Controllers\TbmController;
+use App\Http\Controllers\TbmPhotoController;
 use App\Http\Controllers\VideoController;
 use Illuminate\Support\Facades\Route;
 
@@ -93,6 +95,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/photos/{photo}/view', [PhotoController::class, 'view'])->middleware('can:photo.view')->name('photos.view');
     Route::get('/photos/{photo}/thumbnail', [PhotoController::class, 'thumbnail'])->middleware('can:photo.view')->name('photos.thumbnail');
     Route::get('/photos/{photo}/download', [PhotoController::class, 'download'])->middleware('can:photo.view')->name('photos.download');
+
+    // Toolbox Meeting Reports, filled in on screen. One checkbox on the role
+    // grants every route here; see the 'tbm' gate in AppServiceProvider.
+    Route::middleware('can:tbm')->group(function () {
+        Route::resource('tbm', TbmController::class);
+        Route::get('/tbm/{tbm}/print', [TbmController::class, 'print'])->name('tbm.print');
+        // Photos post one file per request, after the report itself is saved.
+        Route::post('/tbm/{tbm}/photos', [TbmPhotoController::class, 'store'])->name('tbm.photos.store');
+        Route::put('/tbm-photos/{photo}', [TbmPhotoController::class, 'update'])->name('tbm.photos.update');
+        Route::delete('/tbm-photos/{photo}', [TbmPhotoController::class, 'destroy'])->name('tbm.photos.destroy');
+        Route::get('/tbm-photos/{photo}/view', [TbmPhotoController::class, 'view'])->name('tbm.photos.view');
+        Route::get('/tbm-photos/{photo}/thumbnail', [TbmPhotoController::class, 'thumbnail'])->name('tbm.photos.thumbnail');
+        Route::get('/tbm-photos/{photo}/download', [TbmPhotoController::class, 'download'])->name('tbm.photos.download');
+    });
 
     // The activity log. Admin only, gated in the controller rather than on the
     // route, as it was when this was a single invokable action.

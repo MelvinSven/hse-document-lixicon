@@ -49,5 +49,10 @@ class AppServiceProvider extends ServiceProvider
             // A user with no role keeps what every account had before: viewing.
             Gate::define($ability, fn (User $user) => in_array($ability, $user->role?->mediaAccess() ?? ['video.view', 'photo.view'], true));
         }
+
+        // Toolbox Meeting Reports: the role's own TBM checkbox, all or nothing
+        // (read, write, delete, print). Full-access roles reach it through the
+        // bypass above, like every other non-administer ability.
+        Gate::define('tbm', fn (User $user) => (bool) $user->role?->can_tbm);
     }
 }

@@ -159,6 +159,19 @@ one definition so the two screens cannot disagree about a term.
   everyone views, full access manages photos, only Admin files a video. Videos
   and photos hang off no SOP, so nothing here consults the grant matrix.
 
+- **A Toolbox Meeting Report (TBM, F-COMM-01.03) is data, not a scan**
+  (2026-11-18). Filled in on screen; `materi` and `manpower` (groups of
+  `{name, rows: [{jabatan, jumlah}]}`) are JSON on the `tbms` row, and every
+  total is computed (`Tbm::groupTotal`, `totalManpower`), never stored. Access
+  is the role's own `can_tbm` checkbox behind the `tbm` gate — **not** an SOP
+  grant — and full-access roles get it through `Gate::before`. The checkbox sits
+  outside the role editor's "Pilih semua", so selecting every SOP never grants
+  it. The form (`tbmForm`, `resources/js/tbm.js`) saves the report as JSON once,
+  then posts each photo to `tbm.photos.store` on its own; a retry resends only
+  the photos. TBM photos (`tbm_photos`) are private, JPG/PNG up to 50 MB, and
+  never appear in the gallery. The print view is a plain layout until the
+  company's Excel template is matched.
+
 ## UI conventions
 
 - **The interface is Indonesian** — all user-facing strings, flash messages and
@@ -166,7 +179,7 @@ one definition so the two screens cannot disagree about a term.
   still says English and is stale on this point. Code, comments, identifiers and
   commit messages stay English.
 - **One hue means one thing everywhere**: blue SOP, violet form, green record,
-  amber activity log, rose account, cyan grant, magenta video; dashboard has no
+  amber activity log, rose account, cyan grant, magenta video, orange photo, olive TBM; dashboard has no
   hue on purpose.
   Tokens and reasoning live in `resources/css/app.css`; the route→area map is the
   `$areas` array in `resources/views/layouts/app.blade.php`, read by both the nav

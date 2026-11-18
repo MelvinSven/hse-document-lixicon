@@ -21,7 +21,7 @@ class Role extends Model
         'photo.view', 'photo.create', 'photo.edit', 'photo.delete',
     ];
 
-    protected $fillable = ['name', 'slug', 'is_admin', 'has_full_access', 'media_access'];
+    protected $fillable = ['name', 'slug', 'is_admin', 'has_full_access', 'media_access', 'can_tbm'];
 
     protected function casts(): array
     {
@@ -29,6 +29,7 @@ class Role extends Model
             'is_admin' => 'boolean',
             'has_full_access' => 'boolean',
             'media_access' => 'array',
+            'can_tbm' => 'boolean',
         ];
     }
 

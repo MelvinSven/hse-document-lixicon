@@ -15,6 +15,7 @@
                 <tr>
                     <th class="px-3 py-2">Peran</th>
                     <th class="px-3 py-2 text-right">SOP</th>
+                    <th class="px-3 py-2 text-center">TBM</th>
                     <th class="px-3 py-2 text-right">Pengguna</th>
                     <th class="px-3 py-2">Aksi</th>
                 </tr>
@@ -26,6 +27,7 @@
                         <td class="tnum px-3 py-2 text-right text-ink-600">
                             {{ $role->has_full_access || $role->is_admin ? 'Semua' : $role->sop_access_count }}
                         </td>
+                        <td class="px-3 py-2 text-center text-ink-600">{{ $role->has_full_access || $role->is_admin || $role->can_tbm ? '✓' : '–' }}</td>
                         <td class="tnum px-3 py-2 text-right text-ink-600">{{ $role->users_count }}</td>
                         <td class="px-3 py-2">
                             <div class="flex items-center gap-1">

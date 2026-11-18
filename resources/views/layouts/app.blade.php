@@ -40,6 +40,7 @@
         'grant' => ['icon' => 'key', 'nav' => 'text-grant-600', 'chip' => 'bg-grant-600/10', 'badge' => 'bg-grant-600'],
         'video' => ['icon' => 'video', 'nav' => 'text-video-600', 'chip' => 'bg-video-600/10', 'badge' => 'bg-video-600'],
         'photo' => ['icon' => 'photo', 'nav' => 'text-photo-600', 'chip' => 'bg-photo-600/10', 'badge' => 'bg-photo-600'],
+        'tbm' => ['icon' => 'tbm', 'nav' => 'text-tbm-600', 'chip' => 'bg-tbm-600/10', 'badge' => 'bg-tbm-600'],
     ];
 
     /* Activity, Users and Roles are admin-only. The routes enforce it; this only
@@ -56,6 +57,11 @@
 
     if (auth()->user()?->can('photo.view')) {
         $nav['photos.index'] = ['Foto', 'photo'];
+    }
+
+    /* TBM is the role's own checkbox (or full access); same reasoning as above. */
+    if (auth()->user()?->can('tbm')) {
+        $nav['tbm.index'] = ['Toolbox Meeting', 'tbm'];
     }
 
     if (auth()->user()?->isAdmin()) {
@@ -85,6 +91,7 @@
         'records.*' => 'record',
         'videos.*' => 'video',
         'photos.*' => 'photo',
+        'tbm.*' => 'tbm',
         'search' => 'record',
     ] as $pattern => $candidate) {
         if (request()->routeIs($pattern)) {

@@ -79,6 +79,10 @@
     /* Photo documentation owns orange; used only on its icon and chips. */
     --color-photo-600: oklch(0.57 0.16 45);
 
+    /* Toolbox Meeting owns olive-lime (2026-11-18): 120 sits in the one wide
+       gap left, between amber at 68 and green at 158. */
+    --color-tbm-600: oklch(0.55 0.15 120);
+
     /*
      * Action hues (2026-09-01). The five verbs an Aksi column offers — Lihat,
      * Unduh, Unggah, Ubah, Hapus — each wear their own colour, so a row of

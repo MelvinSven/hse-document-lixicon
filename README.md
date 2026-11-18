@@ -99,10 +99,11 @@ on disk. Uploads are faked with `Storage::fake('local')`.
 | `VideoGalleryTest` | The gallery is open to every account, filing, editing and removing a video is Admin's alone by default (per-role gallery access is in `AdminManagementTest`), the YouTube link parse and reparse on edit, the required fields, the no-future date, the title search and project filter, and that no card links out to YouTube |
 | `PhotoDocumentationTest` | Individual image grid; Admin/HRD writes, single-file validation, optional projects, private originals/thumbnails, filters, pagination and file deletion |
 | `PhotoGalleryMigrationTest` | Existing album images retain files, metadata and ids; rollback/reapply preserves new images and independent edits |
+| `TbmTest` | Toolbox Meeting Reports: the role's TBM checkbox (or full access) gates every route, JSON save with computed manpower totals, required header/materi/group rows, edit, project and date filters, one-photo-per-request JPG/PNG uploads with a kategori, private reads, file-first deletion, and the checkbox kept apart from SOP grants |
 
 Every named route but Laravel's two internal `storage.local` ones is exercised.
 
-Single-image form and viewer behavior is checked with `node --test tests/js/photos.test.mjs`.
+Single-image form and viewer behavior is checked with `node --test tests/js/photos.test.mjs`; the TBM form's totals, photo queue and save-once retry with `tests/js/tbm.test.mjs`.
 
 Run `npm test` for all JavaScript tests, including Basecoat dropdown keyboard
 navigation, native form values, validation, Alpine filter clearing, and mobile

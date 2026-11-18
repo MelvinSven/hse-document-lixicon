@@ -3,10 +3,12 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 import { photoForm, photoViewer } from './photos';
 import { enhanceDropdowns, projectSuggestions } from './dropdowns';
+import { tbmForm } from './tbm';
 
 Alpine.data('photoForm', photoForm);
 Alpine.data('photoViewer', photoViewer);
 Alpine.data('projectSuggestions', projectSuggestions);
+Alpine.data('tbmForm', tbmForm);
 
 /**
  * Bulk upload panel.

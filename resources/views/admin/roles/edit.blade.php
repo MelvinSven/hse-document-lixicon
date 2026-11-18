@@ -4,7 +4,7 @@
 @section('heading', 'Akses '.$role->name)
 @section('subheading', $role->has_full_access
     ? 'Peran ini sudah menjangkau semua SOP. Atur akses galeri Video dan Foto di sini.'
-    : 'SOP yang dicentang terlihat oleh semua pemegang peran ini, pada setiap revisi.')
+    : 'Fitur dan SOP yang dicentang berlaku untuk semua pemegang peran ini; SOP pada setiap revisi.')
 
 @section('breadcrumbs')
     @include('partials.breadcrumbs', ['items' => [
@@ -21,6 +21,19 @@
         @method('PUT')
 
         @unless ($role->has_full_access)
+            {{-- Features that are not SOPs. Kept above, and out of reach of
+                 "Pilih semua", so selecting every SOP never grants TBM by accident. --}}
+            <fieldset class="mb-6 border-b border-ink-200 pb-6">
+                <legend class="mb-2 text-sm font-semibold text-ink-800">Fitur</legend>
+                <label class="flex items-start gap-3 rounded px-2 py-2 transition hover:bg-ink-50">
+                    <input type="checkbox" name="can_tbm" value="1" @checked(old('can_tbm', $role->can_tbm)) class="input mt-0.5">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-medium">TBM</span>
+                        <span class="block text-xs text-ink-600">Membuat, membaca, mengubah, menghapus, dan mencetak Toolbox Meeting Report.</span>
+                    </span>
+                </label>
+            </fieldset>
+
             @if ($catalogue->isEmpty())
                 <p class="mb-4 text-sm text-ink-600">Belum ada SOP di Master List, jadi tidak ada yang bisa diberikan.</p>
             @else

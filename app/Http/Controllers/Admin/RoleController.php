@@ -58,6 +58,7 @@ class RoleController extends Controller
             'sop_codes.*' => ['string', 'max:255'],
             'media_access' => ['array'],
             'media_access.*' => ['string', Rule::in(Role::MEDIA_ABILITIES)],
+            'can_tbm' => ['boolean'],
         ]);
 
         $role->update(['media_access' => array_values(array_unique($validated['media_access'] ?? []))]);
@@ -70,12 +71,15 @@ class RoleController extends Controller
 
         $codes = $validated['sop_codes'] ?? [];
         $role->syncSopCodes($codes);
+        // An unticked checkbox posts nothing, which is how it is unset.
+        $role->update(['can_tbm' => $request->boolean('can_tbm')]);
 
         ActivityLog::record('edit', $role, sprintf(
-            'Set %s access to %d %s',
+            'Set %s access to %d %s%s',
             $role->name,
             count($codes),
-            count($codes) === 1 ? 'SOP' : 'SOPs'
+            count($codes) === 1 ? 'SOP' : 'SOPs',
+            $role->can_tbm ? ' and TBM' : ''
         ));
 
         return redirect()->route('admin.roles.index')->with('status', "Akses {$role->name} diperbarui.");
