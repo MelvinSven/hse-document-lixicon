@@ -185,7 +185,7 @@ one definition so the two screens cannot disagree about a term.
   amber activity log, rose account, cyan grant, magenta video, orange photo, olive TBM; dashboard has no
   hue on purpose.
   Tokens and reasoning live in `resources/css/app.css`; the route→area map is the
-  `$areas` array in `resources/views/layouts/app.blade.php`, read by both the nav
+  `$areas` array in `resources/views/layouts/app.blade.php`, read by both the sidebar
   bar and the heading badge. Hues belong to **icons and their chips only** —
   buttons, links, table headers and flash colours keep `--color-accent`.
 - **The action hues are the one stated exception** (2026-09-01). The five verbs

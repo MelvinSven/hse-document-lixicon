@@ -24,14 +24,8 @@ class UserSeeder extends Seeder
      * Requires RoleSeeder to have run — DatabaseSeeder calls them in order.
      */
     private const ACCOUNTS = [
-        ['name' => 'Management', 'username' => 'management', 'role' => 'management'],
-        ['name' => 'Commercial', 'username' => 'commercial', 'role' => 'commercial'],
-        ['name' => 'Finance', 'username' => 'finance', 'role' => 'finance'],
-        ['name' => 'Purchasing', 'username' => 'purchasing', 'role' => 'purchasing'],
         ['name' => 'HRD', 'username' => 'hrd', 'role' => 'hrd'],
         ['name' => 'HSE', 'username' => 'hse', 'role' => 'hse'],
-        ['name' => 'Project', 'username' => 'project', 'role' => 'project'],
-        ['name' => 'Facility', 'username' => 'facility', 'role' => 'facility'],
     ];
 
     public function run(): void

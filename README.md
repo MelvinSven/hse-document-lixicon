@@ -40,7 +40,8 @@ npm run dev            # only while changing CSS or JS
 
 ## Signing in
 
-One account per department, each reaching only its own SOPs. HRD reaches every
+Three roles: Admin, HRD and HSE (the others were removed 2026-12-09, this
+archive being HSE's). HSE reaches only its granted SOPs. HRD reaches every
 SOP and may add, edit and delete on the master list. Only `admin` manages
 accounts, edits the grant matrix and reads the activity log. See SPEC.md §4 Roles
 for the grants.
@@ -49,13 +50,7 @@ for the grants.
 |---|---|---|
 | `admin` | Admin — every SOP, and manages the system | value of `ADMIN_PASSWORD` in `.env` |
 | `hrd` | HRD — every SOP, full CRUD, administers nothing | value of `DEFAULT_ROLE_PASSWORD` |
-| `management` | Management | " |
-| `commercial` | Commercial | " |
-| `finance` | Finance | " |
-| `purchasing` | Purchasing | " |
 | `hse` | HSE | " |
-| `project` | Project | " |
-| `facility` | Facility | " |
 
 Both variables default to `lixicon2026`.
 
