@@ -138,7 +138,8 @@ class PhotoDocumentationTest extends TestCase
         $photo = Photo::sole();
         $this->actingAs($this->member([]));
         $this->get(route('photos.view', $photo))->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff')->assertStreamedContent($file->getContent());
-        $this->get(route('photos.thumbnail', $photo))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get(route('photos.thumbnail', $photo))->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertHeader('Cache-Control', 'max-age=86400, private');
+        $this->get(route('photos.view', $photo))->assertHeader('Cache-Control', 'no-store, private');
         $this->get(route('photos.download', $photo))->assertDownload('documentation.png')->assertStreamedContent($file->getContent());
         Storage::disk('local')->delete($photo->thumbnail_path);
         $this->get(route('photos.thumbnail', $photo))->assertOk()->assertHeader('Content-Type', 'image/png');

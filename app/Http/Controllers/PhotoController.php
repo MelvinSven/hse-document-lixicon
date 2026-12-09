@@ -135,7 +135,9 @@ class PhotoController extends Controller
         return $disk->response($path, $useThumbnail ? 'pratinjau.jpg' : $photo->original_name, [
             'Content-Type' => $useThumbnail ? 'image/jpeg' : $photo->mime_type,
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-store',
+            // A photo's file never changes after upload, so the grid's previews may sit in the
+            // browser's own cache for a day; the full-size original stays no-store.
+            'Cache-Control' => $thumbnail ? 'private, max-age=86400' : 'private, no-store',
         ]);
     }
 

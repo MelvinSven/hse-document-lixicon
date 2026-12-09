@@ -25,7 +25,7 @@
         * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         body { margin: 0; background: #e5e7eb; color: #000; font-family: "Times New Roman", Times, serif; }
         .toolbar { display: flex; justify-content: flex-end; gap: 8px; max-width: 210mm; margin: 16px auto; padding: 0 8px; }
-        .toolbar button { font: 600 14px system-ui, sans-serif; background: #1f4e9c; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
+        .toolbar button { font: 600 14px system-ui, sans-serif; background: #dc2626; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
         .sheet { width: 210mm; min-height: 297mm; margin: 0 auto 16px; padding: 10mm; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .2); }
         @media print {
             body { background: #fff; }
@@ -83,7 +83,7 @@
     </style> 
 </head>
 <body>
-    <div class="toolbar"><button type="button" onclick="window.print()">Cetak</button></div>
+    <div class="toolbar"><button type="button" onclick="window.print()">Export ke PDF</button></div>
 
     @foreach (range(1, $pageCount) as $page)
         <section class="sheet">
