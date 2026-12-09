@@ -6,6 +6,15 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Document Master List') — PT Lixicon Indonesia</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- Set before first paint, so a hidden sidebar does not flash in on every
+         page load. The choice is per browser; the rules live in app.css. --}}
+    <script>
+        document.documentElement.classList.toggle('sidebar-off', localStorage.getItem('sidebar') === 'off');
+        function toggleSidebar() {
+            const off = document.documentElement.classList.toggle('sidebar-off');
+            localStorage.setItem('sidebar', off ? 'off' : 'on');
+        }
+    </script>
 </head>
 <body class="h-full bg-ink-100 text-ink-900 antialiased">
 
@@ -101,9 +110,70 @@
     }
 @endphp
 
+{{-- From lg up the navigation is a sidebar (2026-12-09): the top bar had
+     grown to ten links and no longer fit on one row. Below lg the top bar
+     and its dropdown menu below carry it instead. --}}
+<aside data-sidebar class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-ink-200 bg-white lg:flex">
+    <div class="flex items-center gap-2 border-b border-ink-200 px-3 py-4">
+        <a href="{{ route('sops.index') }}" class="flex min-w-0 items-center gap-2.5">
+            {{-- alt is empty on purpose. The logo carries the company name in its
+                 own wordmark and the text beside it says the same thing again;
+                 announcing both would read the name twice to a screen reader,
+                 and "Document Master List" already labels this link.
+
+                 The intrinsic size is declared so the bar does not reflow around
+                 the image while it loads. --}}
+            <img src="{{ asset('lixicon-logo.png') }}" alt="" width="2000" height="2074"
+                 class="h-8 w-auto shrink-0">
+            {{-- Stacked, company name underneath (2026-08-27). Side by side it
+                 read as one long title; under the name it reads as what it is,
+                 an owner line. Stacking costs no width, so it no longer hides on
+                 a narrow screen either. --}}
+            <span class="flex flex-col leading-tight">
+                <span class="whitespace-nowrap text-sm font-semibold tracking-tight text-ink-900">HSE Document Master List</span>
+                <span class="whitespace-nowrap text-xs tracking-wide text-ink-400">PT LIXICON INDONESIA</span>
+            </span>
+        </a>
+        <button type="button" onclick="toggleSidebar()" aria-label="Sembunyikan sidebar" title="Sembunyikan sidebar"
+                class="ml-auto flex  h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-600 transition hover:bg-ink-100 hover:text-ink-900">
+            @include('partials.icon', ['name' => 'chevron-left', 'class' => 'h-5 w-5'])
+        </button>
+    </div>
+
+    <nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3 text-sm">
+        @foreach ($nav as $route => [$label, $key])
+            {{-- The glyph carries the colour, the label carries the words. --}}
+            <a href="{{ route($route) }}"
+               @if (request()->routeIs($route)) aria-current="page" @endif
+               class="flex items-center gap-3 rounded-md px-3 py-2 transition {{ request()->routeIs($route) ? $areas[$key]['chip'].' font-medium text-ink-900' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900' }}">
+                <span class="{{ $areas[$key]['nav'] }}">
+                    @include('partials.icon', ['name' => $areas[$key]['icon'], 'class' => 'h-5 w-5'])
+                </span>
+                {{ $label }}
+            </a>
+        @endforeach
+    </nav>
+
+    <form action="{{ route('logout') }}" method="POST" class="border-t border-ink-200 p-3">
+        @csrf
+        <button type="submit" class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-ink-600 transition hover:bg-ink-100 hover:text-ink-900">
+            @include('partials.icon', ['name' => 'logout', 'class' => 'h-5 w-5'])
+            Keluar
+        </button>
+    </form>
+</aside>
+
+{{-- Shown only while the sidebar is hidden, from lg up (app.css). --}}
+<button type="button" data-sidebar-open onclick="toggleSidebar()" aria-label="Tampilkan sidebar" title="Tampilkan sidebar"
+        class="fixed left-3 top-3 z-30 hidden h-9 w-9 items-center justify-center rounded-md border border-ink-200 bg-white text-ink-600 shadow-sm transition hover:bg-ink-100 hover:text-ink-900">
+    @include('partials.icon', ['name' => 'menu', 'class' => 'h-5 w-5'])
+</button>
+
+<div data-sidebar-pad class="lg:pl-64">
 {{-- relative, because the small-screen navigation hangs off the bottom of
-     this bar rather than pushing the page down. See the <details> below. --}}
-<header class="relative border-b border-ink-200 bg-white">
+     this bar rather than pushing the page down. Below lg only; the sidebar
+     above takes over from there. See the <details> below. --}}
+<header class="relative border-b lg:hidden border-ink-200 bg-white">
     <div class="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6">
         <a href="{{ route('sops.index') }}" class="flex items-center gap-3 sm:gap-4">
             {{-- alt is empty on purpose. The logo carries the company name in its
@@ -125,33 +195,6 @@
             </span>
         </a>
 
-        {{-- The bar itself, from lg up. Below that it does not fit: an Admin
-             carries seven links plus Keluar, and the logo and owner line take
-             the left half of a phone on their own. It used to wrap onto a
-             second and third row, which pushed the page heading off the first
-             screen. --}}
-        <nav class="ml-auto hidden items-center gap-1 text-sm lg:flex">
-            @foreach ($nav as $route => [$label, $key])
-                {{-- The glyph carries the colour, the label carries the words.
-                     Tinting the text as well would put six different contrast
-                     ratios along one bar to say what the icon already says. --}}
-                <a href="{{ route($route) }}"
-                   class="flex items-center gap-1.5 rounded px-2.5 py-1.5 transition {{ request()->routeIs($route) ? $areas[$key]['chip'].' font-medium text-ink-900' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900' }}">
-                    <span class="{{ $areas[$key]['nav'] }}">
-                        @include('partials.icon', ['name' => $areas[$key]['icon'], 'class' => 'h-4 w-4'])
-                    </span>
-                    {{ $label }}
-                </a>
-            @endforeach
-            <form action="{{ route('logout') }}" method="POST" class="ml-2">
-                @csrf
-                <button type="submit" class="flex items-center gap-1.5 rounded px-2.5 py-1.5 text-ink-600 transition hover:bg-ink-100 hover:text-ink-900">
-                    @include('partials.icon', ['name' => 'logout', 'class' => 'h-4 w-4'])
-                    Keluar
-                </button>
-            </form>
-        </nav>
-
         {{-- Below lg, dropdowns.js enhances this into a Basecoat Dropdown Menu.
              The details/summary fallback keeps every link reachable if the
              bundle fails to boot. group-open swaps its icons without JS;
@@ -162,7 +205,7 @@
              this element too and the panel resolves against it instead — a
              40px-wide summary — and the menu renders as a sliver of wrapped
              text in the corner. --}}
-        <details data-basecoat-menu class="group ml-auto lg:hidden">
+        <details data-basecoat-menu class="group ml-auto">
             {{-- The button is the span inside, not the summary itself. A
                  summary carrying display:flex stops being a list-item, and
                  Safari used to stop toggling the details along with it — so
@@ -233,6 +276,7 @@
 
     @yield('content')
 </main>
+</div>
 
 <template id="dropdown-chevron">
     @include('partials.icon', ['name' => 'chevron-down', 'class' => 'h-4 w-4 shrink-0 text-ink-600'])

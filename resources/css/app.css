@@ -385,3 +385,24 @@ summary.nav-toggle::-webkit-details-marker {
         border: 1px solid var(--color-grid);
     }
 }
+
+/* The sidebar toggle (layouts/app.blade.php). Unlayered on purpose, so these
+   win over the lg:flex and lg:pl-60 utilities they switch off. Below lg the
+   sidebar is never shown, and the top bar's menu is the navigation. */
+@media (min-width: 64rem) {
+    /* Slid out rather than display:none, so it can animate; visibility keeps
+       its links out of the tab order once it is off screen. */
+    html.sidebar-off [data-sidebar] { transform: translateX(-100%); visibility: hidden; }
+    html.sidebar-off [data-sidebar-pad] { padding-left: 0; padding-top: 2.5rem; }
+    [data-sidebar-open] { display: flex; opacity: 0; visibility: hidden; }
+    html.sidebar-off [data-sidebar-open] { opacity: 1; visibility: visible; }
+}
+
+/* The class is set before first paint, so a page loaded with the sidebar
+   hidden starts hidden; only a click animates. */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+    [data-sidebar] { transition: transform 250ms ease-in-out, visibility 250ms; }
+    [data-sidebar-pad] { transition: padding 250ms ease-in-out; }
+    [data-sidebar-open] { transition: opacity 200ms ease, visibility 200ms; }
+    html.sidebar-off [data-sidebar-open] { transition-delay: 150ms; }
+}
