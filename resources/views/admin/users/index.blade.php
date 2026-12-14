@@ -20,6 +20,7 @@
                 <tr>
                     <th class="px-3 py-2">Nama Pengguna</th>
                     <th class="px-3 py-2">Peran</th>
+                    <th class="px-3 py-2">Proyek</th>
                     <th class="px-3 py-2">Aksi</th>
                 </tr>
             </thead>
@@ -33,6 +34,7 @@
                                 <span class="block text-xs text-red-700">Tanpa peran: akun ini tidak dapat mengakses apa pun.</span>
                             @endunless
                         </td>
+                        <td class="px-3 py-2">{{ $user->project?->name ?? '—' }}</td>
                         <td class="px-3 py-2">
                             <div class="flex items-center gap-1">
                                 @include('partials.action-edit', [

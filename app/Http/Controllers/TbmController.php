@@ -3,16 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
-use App\Models\Photo;
-use App\Models\Record;
+use App\Models\Project;
 use App\Models\Tbm;
+use App\Models\TbmTemplate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -48,14 +48,23 @@ class TbmController extends Controller
         ]);
     }
 
-    public function create(): View
+    /** ?template=ID starts the form from one of this account's project templates. */
+    public function create(Request $request): View
     {
-        return view('tbm.create', $this->formData(null));
+        $projectId = $request->user()->project_id;
+        $templates = TbmTemplate::where('project_id', $projectId)->orderBy('name')->get();
+        $template = $templates->firstWhere('id', $request->integer('template'));
+
+        return view('tbm.create', $this->formData($template ? new Tbm($template->data) : null) + [
+            'templates' => $templates,
+            'template' => $template,
+            'projectName' => $request->user()->project?->name,
+        ]);
     }
 
     public function store(Request $request): JsonResponse|RedirectResponse
     {
-        $data = $this->validated($request);
+        $data = self::validatedReport($request);
         $tbm = DB::transaction(function () use ($request, $data) {
             $tbm = Tbm::create($data + ['created_by' => $request->user()->id]);
             $this->savePartnerLogo($request, $tbm);
@@ -84,7 +93,7 @@ class TbmController extends Controller
 
     public function update(Request $request, Tbm $tbm): JsonResponse|RedirectResponse
     {
-        $data = $this->validated($request);
+        $data = self::validatedReport($request, keepProyek: $tbm->proyek);
         DB::transaction(function () use ($request, $tbm, $data) {
             $tbm->update($data);
             $this->savePartnerLogo($request, $tbm);
@@ -124,20 +133,26 @@ class TbmController extends Controller
     }
 
     /**
-     * A new file replaces the logo, the checkbox removes it, neither keeps it.
-     * The old file goes only once the row no longer points at it; a failed
-     * row write takes the new file back out.
+     * A new file replaces the logo, the checkbox removes it, the logo of the
+     * template the form started from (template_id) is copied in, otherwise
+     * the logo is kept. The old file goes only once the row no longer points
+     * at it; a failed row write takes the new file back out.
      */
     private function savePartnerLogo(Request $request, Tbm $tbm): void
     {
         $old = $tbm->partner_logo_path;
         $file = $request->file('partner_logo');
+        $template = ! $file && ! $request->boolean('remove_partner_logo') && $request->filled('template_id')
+            ? TbmTemplate::ownedBy($request->user(), $request->integer('template_id'))
+            : null;
 
-        if ($file) {
-            $path = $file->store('tbm/'.$tbm->id, 'local');
+        if ($file || $template?->partner_logo_path) {
+            $path = $file
+                ? $file->store('tbm/'.$tbm->id, 'local')
+                : TbmTemplate::copyFile($template->partner_logo_path, 'tbm/'.$tbm->id);
             abort_unless($path, 500, 'Logo gagal disimpan. Silakan coba lagi.');
             try {
-                $tbm->update(['partner_logo_path' => $path, 'partner_logo_mime' => $file->getMimeType()]);
+                $tbm->update(['partner_logo_path' => $path, 'partner_logo_mime' => $file ? $file->getMimeType() : $template->partner_logo_mime]);
             } catch (Throwable $error) {
                 Storage::disk('local')->delete($path);
                 throw $error;
@@ -170,16 +185,29 @@ class TbmController extends Controller
         ], $status);
     }
 
-    /** @return array<string, mixed> */
-    private function validated(Request $request): array
+    /**
+     * The report as posted, normalised. A $template also needs its
+     * template_name, keeps only what a TbmTemplate carries, and may leave its
+     * header fields blank.
+     *
+     * Nama Proyek is one of the projects table's names (2026-12-11). An edit
+     * may keep $keepProyek, the name the report already carries, so a report
+     * filed before a project was renamed or removed still saves.
+     *
+     * @return array<string, mixed>
+     */
+    public static function validatedReport(Request $request, bool $template = false, ?string $keepProyek = null): array
     {
+        $header = $template ? 'nullable' : 'required';
         $data = $request->validate([
-            'nomor_dokumen' => ['required', 'string', 'max:255'],
-            'nomor_tbm' => ['required', 'string', 'max:255'],
-            'proyek' => ['required', 'string', 'max:255'],
-            'tanggal' => ['required', 'date'],
-            'lokasi' => ['required', 'string', 'max:255'],
-            'cuaca' => ['required', 'string', 'max:255'],
+            'nomor_dokumen' => [$header, 'string', 'max:255'],
+            'proyek' => [$header, 'string', 'max:255', ...($request->input('proyek') === $keepProyek ? [] : [Rule::exists('projects', 'name')])],
+            'lokasi' => [$header, 'string', 'max:255'],
+            'cuaca' => [$header, 'string', 'max:255'],
+            ...($template ? ['template_name' => ['required', 'string', 'max:255'], 'nomor_tbm' => ['nullable', 'string', 'max:255']] : [
+                'nomor_tbm' => ['required', 'string', 'max:255'],
+                'tanggal' => ['required', 'date'],
+            ]),
             'materi' => ['required', 'array', 'min:1'],
             'materi.*' => ['required', 'string', 'max:2000'],
             'groups' => ['required', 'array', 'min:1'],
@@ -196,7 +224,7 @@ class TbmController extends Controller
             'partner_logo.max' => 'Ukuran logo maksimal 5 MB.',
             'partner_logo.*' => 'Logo harus berupa gambar JPG atau PNG.',
         ], [
-            'nomor_dokumen' => 'Nomor Dokumen', 'nomor_tbm' => 'Nomor TBM', 'proyek' => 'Nama Proyek',
+            'template_name' => 'nama template', 'nomor_dokumen' => 'Nomor Dokumen', 'nomor_tbm' => 'Nomor TBM', 'proyek' => 'Nama Proyek',
             'tanggal' => 'Tanggal TBM', 'lokasi' => 'Lokasi TBM', 'cuaca' => 'Cuaca',
             'materi.*' => 'materi', 'groups.*.name' => 'nama kelompok',
             'groups.*.rows.*.jabatan' => 'jabatan', 'groups.*.rows.*.jumlah' => 'jumlah',
@@ -213,7 +241,7 @@ class TbmController extends Controller
         ])->values()->all();
         unset($data['groups'], $data['partner_logo'], $data['remove_partner_logo']);
 
-        return $data;
+        return $template ? array_intersect_key($data, array_flip(TbmTemplate::FIELDS)) : $data;
     }
 
     /** @return array<string, mixed> */
@@ -221,7 +249,12 @@ class TbmController extends Controller
     {
         return [
             'tbm' => $tbm,
-            'projects' => $this->projects(),
+            // The projects table, plus the report's own name when it predates
+            // the table or the project has since gone; see validatedReport().
+            'projects' => Project::orderBy('name')->pluck('name')
+                ->when($tbm?->proyek, fn ($names, $name) => $names->push($name))
+                ->unique()->values(),
+            'ownProject' => auth()->user()->project?->name,
             // shortcut: decodes every report's JSON for its job titles; fine at
             // hundreds of TBMs, move jabatan to its own table past that.
             'jabatan' => Tbm::pluck('manpower')
@@ -231,16 +264,5 @@ class TbmController extends Controller
                 ->merge(DB::table('tbm_photos')->distinct()->orderBy('kategori')->pluck('kategori'))
                 ->unique()->values(),
         ];
-    }
-
-    /**
-     * Project names already on file: every TBM and gallery photo (both open to
-     * this user), and only the uploads this user may see.
-     */
-    private function projects(): Collection
-    {
-        return collect([Tbm::query(), Record::visibleTo(auth()->user()), Photo::query()])
-            ->flatMap(fn (Builder $query) => $query->whereNotNull('proyek')->where('proyek', '!=', '')->distinct()->pluck('proyek'))
-            ->unique()->sort()->values();
     }
 }

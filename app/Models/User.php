@@ -23,6 +23,7 @@ class User extends Authenticatable
         'username',
         'password',
         'role_id',
+        'project_id',
     ];
 
     /**
@@ -50,6 +51,12 @@ class User extends Authenticatable
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
+    }
+
+    /** The project an HSE account is posted to; null when unassigned. */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     /**

@@ -50,22 +50,30 @@
         'video' => ['icon' => 'video', 'nav' => 'text-video-600', 'chip' => 'bg-video-600/10', 'badge' => 'bg-video-600'],
         'photo' => ['icon' => 'photo', 'nav' => 'text-photo-600', 'chip' => 'bg-photo-600/10', 'badge' => 'bg-photo-600'],
         'tbm' => ['icon' => 'tbm', 'nav' => 'text-tbm-600', 'chip' => 'bg-tbm-600/10', 'badge' => 'bg-tbm-600'],
+        'project' => ['icon' => 'project', 'nav' => 'text-project-600', 'chip' => 'bg-project-600/10', 'badge' => 'bg-project-600'],
     ];
 
-    /* Activity, Users and Roles are admin-only. The routes enforce it; this only
-       keeps a link out of sight that would 403 anyway. */
+    /* Activity, Users, Roles and Projects are admin-only. The routes enforce it; this only
+       keeps a link out of sight that would 403 anyway.
+
+       A group is a heading over its own links (2026-12-11): ISO Documents for
+       the archive, HSE Operations for the galleries. A group whose every link
+       is hidden is dropped, so no heading stands over nothing. */
+    $operations = array_filter([
+        'videos.index' => auth()->user()?->can('video.view') ? ['Video', 'video'] : null,
+        'photos.index' => auth()->user()?->can('photo.view') ? ['Foto', 'photo'] : null,
+    ]);
+
     $nav = [
         'dashboard' => ['Dashboard', 'home'],
-        'sops.index' => ['Master List', 'sop'],
-        'records.index' => ['Unggahan', 'record'],
+        'ISO Documents' => [
+            'sops.index' => ['Master List', 'sop'],
+            'records.index' => ['Unggahan', 'record'],
+        ],
     ];
 
-    if (auth()->user()?->can('video.view')) {
-        $nav['videos.index'] = ['Video', 'video'];
-    }
-
-    if (auth()->user()?->can('photo.view')) {
-        $nav['photos.index'] = ['Foto', 'photo'];
+    if ($operations) {
+        $nav['HSE Operations'] = $operations;
     }
 
     /* TBM is the role's own checkbox (or full access); same reasoning as above. */
@@ -78,6 +86,7 @@
             'activity' => ['Aktivitas', 'log'],
             'admin.users.index' => ['Pengguna', 'people'],
             'admin.roles.index' => ['Peran', 'grant'],
+            'admin.projects.index' => ['Proyek', 'project'],
         ];
     }
 
@@ -91,6 +100,7 @@
     foreach ([
         'admin.users.*' => 'people',
         'admin.roles.*' => 'grant',
+        'admin.projects.*' => 'project',
         'activity' => 'log',
         'activity.*' => 'log',
         'sops.*' => 'sop',
@@ -141,17 +151,7 @@
     </div>
 
     <nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3 text-sm">
-        @foreach ($nav as $route => [$label, $key])
-            {{-- The glyph carries the colour, the label carries the words. --}}
-            <a href="{{ route($route) }}"
-               @if (request()->routeIs($route)) aria-current="page" @endif
-               class="flex items-center gap-3 rounded-md px-3 py-2 transition {{ request()->routeIs($route) ? $areas[$key]['chip'].' font-medium text-ink-900' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900' }}">
-                <span class="{{ $areas[$key]['nav'] }}">
-                    @include('partials.icon', ['name' => $areas[$key]['icon'], 'class' => 'h-5 w-5'])
-                </span>
-                {{ $label }}
-            </a>
-        @endforeach
+        @include('partials.nav-items', ['link' => 'py-1'])
     </nav>
 
     <form action="{{ route('logout') }}" method="POST" class="border-t border-ink-200 p-3">
@@ -230,15 +230,7 @@
                  targets are rows rather than a narrow card in the corner. --}}
             <nav class="absolute inset-x-0 top-full z-30 border-b border-ink-200 bg-white shadow-lg">
                 <div class="mx-auto max-w-7xl px-2 py-2 sm:px-4">
-                    @foreach ($nav as $route => [$label, $key])
-                        <a href="{{ route($route) }}"
-                           class="flex items-center gap-3 rounded px-3 py-3 text-sm transition {{ request()->routeIs($route) ? $areas[$key]['chip'].' font-medium text-ink-900' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900' }}">
-                            <span class="{{ $areas[$key]['nav'] }}">
-                                @include('partials.icon', ['name' => $areas[$key]['icon'], 'class' => 'h-5 w-5'])
-                            </span>
-                            {{ $label }}
-                        </a>
-                    @endforeach
+                    @include('partials.nav-items', ['link' => 'py-3'])
                     <form action="{{ route('logout') }}" method="POST" class="mt-1 border-t border-ink-200 pt-1">
                         @csrf
                         <button type="submit" class="flex w-full items-center gap-3 rounded px-3 py-3 text-sm text-ink-600 transition hover:bg-ink-100 hover:text-ink-900">

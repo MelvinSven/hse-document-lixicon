@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\SopController;
 use App\Http\Controllers\SopDocumentController;
 use App\Http\Controllers\TbmController;
 use App\Http\Controllers\TbmPhotoController;
+use App\Http\Controllers\TbmTemplateController;
 use App\Http\Controllers\VideoController;
 use Illuminate\Support\Facades\Route;
 
@@ -109,6 +111,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/tbm-photos/{photo}/view', [TbmPhotoController::class, 'view'])->name('tbm.photos.view');
         Route::get('/tbm-photos/{photo}/thumbnail', [TbmPhotoController::class, 'thumbnail'])->name('tbm.photos.thumbnail');
         Route::get('/tbm-photos/{photo}/download', [TbmPhotoController::class, 'download'])->name('tbm.photos.download');
+        // Templates belong to the account's own project; see TbmTemplateController.
+        Route::post('/tbm-templates', [TbmTemplateController::class, 'store'])->name('tbm.templates.store');
+        Route::delete('/tbm-templates/{template}', [TbmTemplateController::class, 'destroy'])->name('tbm.templates.destroy');
+        Route::post('/tbm-templates/{template}/photos', [TbmTemplateController::class, 'storePhoto'])->name('tbm.templates.photos.store');
+        Route::get('/tbm-templates/{template}/photos/{index}', [TbmTemplateController::class, 'photo'])->whereNumber('index')->name('tbm.templates.photo');
+        Route::get('/tbm-templates/{template}/logo', [TbmTemplateController::class, 'logo'])->name('tbm.templates.logo');
     });
 
     // The activity log. Admin only, gated in the controller rather than on the
@@ -121,6 +129,7 @@ Route::middleware('auth')->group(function () {
     // AppServiceProvider, and every controller here assumes it has held.
     Route::middleware('can:administer')->prefix('admin')->name('admin.')->group(function () {
         Route::resource('users', UserController::class)->except(['show']);
+        Route::resource('projects', ProjectController::class)->except(['show']);
         Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
         Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
         Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');

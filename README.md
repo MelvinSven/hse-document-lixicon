@@ -89,12 +89,14 @@ on disk. Uploads are faked with `Storage::fake('local')`.
 | `TemplateFinderTest` | The master-list finder: rows, blanks, download links, the Kode SOP and Kategori filters, and the scoping behind them |
 | `RoleAccessTest` | Scoping, 403s on direct URLs, upload gate, search leaks, code-namespace guard |
 | `AdminManagementTest` | Account CRUD, last-admin guards, grant matrix add/remove, the user list's columns |
+| `ProjectTest` | Project CRUD (Admin only), posting an account to a project, unassigned on project delete, and the grouped navigation (ISO Documents, HSE Operations) |
 | `ActivityLogTest` | What is logged, what is deliberately not, ordering, pagination, the date filter, admin-only pruning one row at a time or in bulk |
 | `DashboardTest` | Scoped totals and recent uploads, the five-row panels and their blank-template column, the admin-only activity panel, the help card's move |
 | `VideoGalleryTest` | The gallery is open to every account, filing, editing and removing a video is Admin's alone by default (per-role gallery access is in `AdminManagementTest`), the YouTube link parse and reparse on edit, the required fields, the no-future date, the title search and project filter, and that no card links out to YouTube |
 | `PhotoDocumentationTest` | Individual image grid; Admin/HRD writes, single-file validation, optional projects, private originals/thumbnails, filters, pagination and file deletion |
 | `PhotoGalleryMigrationTest` | Existing album images retain files, metadata and ids; rollback/reapply preserves new images and independent edits |
 | `TbmTest` | Toolbox Meeting Reports: the role's TBM checkbox (or full access) gates every route, JSON save with computed manpower totals, required header/materi/group rows, edit, project and date filters, one-photo-per-request JPG/PNG uploads with a kategori, private reads, file-first deletion, and the checkbox kept apart from SOP grants |
+| `TbmTemplateTest` | TBM templates per project: saved from the report form for the account's own project (never a client-named one), same name replaces, prefill via `?template=`, other projects' templates invisible and undeletable, no project means no templates |
 
 Every named route but Laravel's two internal `storage.local` ones is exercised.
 

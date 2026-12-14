@@ -1,4 +1,4 @@
-{{-- Shared by the create and edit screens. Expects: $user (null when creating), $roles. --}}
+{{-- Shared by the create and edit screens. Expects: $user (null when creating), $roles, $projects. --}}
 <div class="grid gap-5 sm:grid-cols-2">
     <div>
         <label for="name" class="block text-sm font-medium text-ink-800">Nama</label>
@@ -25,6 +25,18 @@
             @endforeach
         </select>
         <p class="mt-1 text-xs text-ink-600">Menentukan SOP mana yang dapat diakses akun ini.</p>
+    </div>
+
+    <div>
+        <label for="project_id" class="block text-sm font-medium text-ink-800">Proyek</label>
+        <select id="project_id" name="project_id"
+                class="mt-1 w-full rounded-md border border-ink-200 px-3 py-2 text-sm focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+            <option value="">— Tidak ada —</option>
+            @foreach ($projects as $project)
+                <option value="{{ $project->id }}" @selected(old('project_id', $user?->project_id) == $project->id)>{{ $project->name }}</option>
+            @endforeach
+        </select>
+        <p class="mt-1 text-xs text-ink-600">Proyek tempat akun HSE ini ditugaskan.</p>
     </div>
 
     <div>

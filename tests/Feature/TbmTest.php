@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Form;
 use App\Models\Photo;
-use App\Models\Record;
+use App\Models\Project;
 use App\Models\Role;
 use App\Models\Sop;
 use App\Models\Tbm;
@@ -23,6 +23,7 @@ class TbmTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+        Project::create(['name' => 'Gedung A']);
     }
 
     /** A department role holding the TBM checkbox and no SOP grants. */
@@ -206,15 +207,33 @@ class TbmTest extends TestCase
         $this->get(route('tbm.show', $tbm))->assertDontSee('Laporan TBM disimpan.');
     }
 
-    public function test_project_suggestions_skip_uploads_the_role_cannot_see(): void
+    /** Nama Proyek offers the projects table, the account's own selected (2026-12-11). */
+    public function test_nama_proyek_is_chosen_from_the_projects_table(): void
     {
-        $sop = Sop::factory()->create(['sop_code' => 'SOP-FIN-01']);
-        Record::factory()->for(Form::factory()->for($sop))->create(['proyek' => 'Proyek Rahasia']);
+        $site = Project::create(['name' => 'Gedung C']);
         Photo::factory()->create(['proyek' => 'Proyek Galeri']);
+        $member = $this->tbmMember();
+        $member->update(['project_id' => $site->id]);
 
-        $this->actingAs($this->tbmMember())->get(route('tbm.create'))
-            ->assertSee('Proyek Galeri')->assertDontSee('Proyek Rahasia');
-        $this->actingAs($this->admin())->get(route('tbm.create'))->assertSee('Proyek Rahasia');
+        $this->actingAs($member)->get(route('tbm.create'))
+            ->assertSee('<option value="Gedung A"', false)
+            ->assertSee('<option value="Gedung C" selected', false)
+            ->assertDontSee('Proyek Galeri');
+
+        $this->postJson(route('tbm.store'), $this->payload(['proyek' => 'Bukan Proyek']))
+            ->assertJsonValidationErrors('proyek');
+        $this->postJson(route('tbm.store'), $this->payload(['proyek' => 'Gedung C']))->assertCreated();
+    }
+
+    /** A report filed under a name no longer in the table still saves unchanged, and only unchanged. */
+    public function test_an_edit_may_keep_a_proyek_outside_the_projects_table(): void
+    {
+        $this->actingAs($this->tbmMember());
+        $tbm = $this->tbm(['proyek' => 'Proyek Lama']);
+
+        $this->get(route('tbm.edit', $tbm))->assertSee('<option value="Proyek Lama" selected', false);
+        $this->putJson(route('tbm.update', $tbm), $this->payload(['proyek' => 'Proyek Lama']))->assertOk();
+        $this->putJson(route('tbm.update', $tbm), $this->payload(['proyek' => 'Proyek Lain']))->assertJsonValidationErrors('proyek');
     }
 
     public function test_another_companys_logo_is_optional_private_and_fills_the_print_header(): void

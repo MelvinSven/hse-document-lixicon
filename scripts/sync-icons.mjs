@@ -21,6 +21,7 @@ const icons = {
     eye: 'eye',
     'eye-off': 'eye-off',
     photo: 'image',
+    project: 'briefcase',
     'chevron-left': 'chevron-left',
     'chevron-down': 'chevron-down',
     'chevron-right': 'chevron-right',

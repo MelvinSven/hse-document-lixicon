@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -17,7 +18,7 @@ class UserController extends Controller
 {
     public function index(): View
     {
-        $users = User::with('role')
+        $users = User::with(['role', 'project'])
             ->orderBy('name')
             ->get();
 
@@ -26,7 +27,7 @@ class UserController extends Controller
 
     public function create(): View
     {
-        return view('admin.users.create', ['roles' => $this->roles()]);
+        return view('admin.users.create', ['roles' => $this->roles(), 'projects' => $this->projects()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -44,6 +45,7 @@ class UserController extends Controller
         return view('admin.users.edit', [
             'user' => $user,
             'roles' => $this->roles(),
+            'projects' => $this->projects(),
         ]);
     }
 
@@ -114,12 +116,18 @@ class UserController extends Controller
         return Role::orderByDesc('is_admin')->orderByDesc('has_full_access')->orderBy('name')->get();
     }
 
+    private function projects(): Collection
+    {
+        return Project::orderBy('name')->get();
+    }
+
     private function validated(Request $request, ?User $user = null): array
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:255', Rule::unique('users', 'username')->ignore($user)],
             'role_id' => ['required', Rule::exists('roles', 'id')],
+            'project_id' => ['nullable', Rule::exists('projects', 'id')],
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:8', 'max:255'],
         ]);
     }

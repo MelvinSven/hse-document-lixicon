@@ -174,15 +174,50 @@ one definition so the two screens cannot disagree about a term.
   form's English labels, three photos per documentation sheet. It carries its
   own CSS in mm/pt rather than Tailwind, so it needs no build and does not
   move when the app's styles do.
+- **TBM templates are per project** (2026-12-11). `tbm_templates` holds a
+  report's header, materi and manpower (`TbmTemplate::FIELDS`) under a
+  `project_id` that is always the signed-in account's own — never taken from
+  the request. Saved from the report form (`saveTemplate` in `tbm.js`; a name
+  saved twice replaces), listed on `tbm/create`, applied by reloading it with
+  `?template=ID`, which fills the form from an unsaved `Tbm`. An account with
+  no project gets neither panel. Validation is `TbmController::validatedReport`
+  for both, so a template cannot hold what a report would refuse. Since
+  2026-12-14 a template also carries Nomor TBM, the partner logo and the
+  documentation photos — only the date stays out. Files are the template's
+  **own copies** under `tbm-templates/{id}/` (never shared paths, so deleting
+  a report or template never takes the other's files): `store` copies what is
+  already on the server (`tbm_id`, `template_id` + `template_photos`), then
+  photos picked on the form post to `tbm.templates.photos.store` one by one.
+  A report made from a template copies the logo on save and each photo via
+  `tbm.photos.store` with `template_id` + `template_photo` (a position in the
+  `photos` JSON). Project delete removes template files before the cascade.
+- **TBM Nama Proyek is a select over `projects`** (2026-12-11), preselecting
+  the account's own project; the store/update rule is `exists:projects,name`.
+  An edit may keep the name a report already carries (`keepProyek`), so a
+  report filed under a free-text or since-removed name still saves. The
+  `proyek` column stays a string, not an FK; records, videos and photos keep
+  their free-text fields.
+
+- **Projects** (2026-12-11): a `projects` table managed by Admin
+  (`admin.projects.*`, its own page and nav link under Peran), and `users.project_id` posts an
+  HSE account to one project (null on project delete). It grants nothing yet —
+  the free-text `proyek` columns on records, videos, photos and TBMs are not
+  tied to it.
 
 ## UI conventions
+
+- **The navigation has groups** (2026-12-11): an entry in the layout's `$nav`
+  is a link `['Label', 'area']` or a group keyed by its heading — **ISO
+  Documents** (Master List, Unggahan) and **HSE Operations** (Video, Foto).
+  `partials/nav-items` renders both the sidebar and the small-screen menu; a
+  group with no visible link is dropped.
 
 - **The interface is Indonesian** — all user-facing strings, flash messages and
   nav labels (`config/app.php` locale `id`, `lang/id/`). SPEC.md §4 "Language"
   still says English and is stale on this point. Code, comments, identifiers and
   commit messages stay English.
 - **One hue means one thing everywhere**: blue SOP, violet form, green record,
-  amber activity log, rose account, cyan grant, magenta video, orange photo, olive TBM; dashboard has no
+  amber activity log, rose account, cyan grant, magenta video, orange photo, olive TBM, indigo project; dashboard has no
   hue on purpose.
   Tokens and reasoning live in `resources/css/app.css`; the route→area map is the
   `$areas` array in `resources/views/layouts/app.blade.php`, read by both the sidebar
